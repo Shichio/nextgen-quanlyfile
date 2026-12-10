@@ -1872,7 +1872,7 @@ function parseImport(rows, fields) {
   // cột % ghi dạng 0,7 (định dạng phần trăm của Excel) thì đổi thành 70
   for (const f of used.filter((x) => x.type === 'pct')) {
     const nums = out.map((r) => r.raw[f.k]).filter((v) => typeof v === 'number');
-    if (nums.length && nums.every((v) => v >= 0 && v <= 1) && nums.some((v) => v > 0 && v < 1)) out.forEach((r) => { if (typeof r.raw[f.k] === 'number') r.raw[f.k] *= 100; });
+    if (nums.length && nums.every((v) => v >= 0 && v <= 1) && nums.some((v) => v > 0)) out.forEach((r) => { if (typeof r.raw[f.k] === 'number') r.raw[f.k] *= 100; });
   }
   for (const r of out) {
     r.rec = {}; r.errs = []; r.notes = [];
@@ -1882,7 +1882,7 @@ function parseImport(rows, fields) {
       else if (f.type === 'num' || f.type === 'money' || f.type === 'pct') res = IMP.num(v, f.type === 'money');
       else if (f.type === 'user' && s) {
         const u = D.users.find((x) => norm(x.full_name) === norm(s) || norm(x.username) === norm(s));
-        res = u ? { v: u.id } : { err: `không có người dùng "${s}"` };
+        res = u ? { v: u.id } : { v: '', note: `không có người dùng "${s}" trên website, để trống người phụ trách` };
       } else if (f.type === 'partner' && s) {
         const p = D.partners.find((x) => norm(x.name) === norm(s) || (x.code && norm(x.code) === norm(s)));
         res = p ? { v: p.id } : { v: s, newPartner: true };
@@ -1891,6 +1891,7 @@ function parseImport(rows, fields) {
         res = ch ? { v: ch } : { err: `"${s}" không có trong danh sách (${f.choices().join(', ')})` };
       }
       if (f.type === 'pct' && res.v !== '' && res.v !== undefined && (res.v < 0 || res.v > 100)) res = { err: 'phải từ 0 đến 100' };
+      if (res.note) r.notes.push(res.note);
       if (res.err) r.errs.push(`${f.label}: ${res.err}`);
       else if (res.v !== '' && res.v !== undefined) r.rec[f.k] = res.v;
       if (res.newPartner) r.newPartner = s;

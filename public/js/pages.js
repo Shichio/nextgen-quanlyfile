@@ -453,17 +453,20 @@ PAGES['tai-khoan'] = () => {
 
 // ---------- Tab Tiến độ: bảng dạng Excel (sửa trực tiếp trong ô) + biểu đồ thời gian ----------
 const PG_COLS = [
-  { k: 'title', label: 'Hạng mục / công việc', type: 'text', w: 210 },
-  { k: 'owner_id', label: 'Người phụ trách', type: 'user', w: 130 },
-  { k: 'start_date', label: 'Bắt đầu (KH)', type: 'date', w: 120 },
-  { k: 'due_date', label: 'Hoàn thành (KH)', type: 'date', w: 120 },
-  { k: 'done_at', label: 'Hoàn thành thực tế', type: 'date', w: 120 },
-  { k: 'percent', label: '% hoàn thành', type: 'pct', w: 125 },
-  { k: '_state', label: 'Trạng thái', type: 'state', w: 135 },
-  { k: 'notes', label: 'Ghi chú', type: 'text', w: 0 },
+  { k: 'title', label: 'Hạng mục / công việc', type: 'text', w: 280 },
+  { k: 'owner_id', label: 'Người phụ trách', type: 'user', w: 140 },
+  { k: 'start_date', label: 'Bắt đầu (KH)', type: 'date', w: 128 },
+  { k: 'due_date', label: 'Hoàn thành (KH)', type: 'date', w: 128 },
+  { k: 'done_at', label: 'Hoàn thành thực tế', type: 'date', w: 128 },
+  { k: 'percent', label: '% hoàn thành', type: 'pct', w: 140 },
+  { k: '_state', label: 'Trạng thái', type: 'state', w: 150 },
+  { k: 'notes', label: 'Ghi chú', type: 'text', w: 280 },
 ];
 const pgSort = (ms) => [...ms].sort((a, b) => String(a.start_date || a.due_date || '9').localeCompare(String(b.start_date || b.due_date || '9')) || String(a.due_date || '9').localeCompare(String(b.due_date || '9')) || a.id - b.id);
 const pgColName = (i) => String.fromCharCode(65 + i);
+const PG_W_KEY = 'ng_pg_widths';
+const pgWidths = () => { let s = {}; try { s = JSON.parse(localStorage.getItem(PG_W_KEY) || '{}'); } catch {} return Object.fromEntries(PG_COLS.map((c) => [c.k, Number(s[c.k]) || c.w])); };
+const pgFit = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
 
 function pgCell(col, m, ed) {
   const dis = ed ? '' : 'disabled';
@@ -473,7 +476,7 @@ function pgCell(col, m, ed) {
   if (col.type === 'user') return `<select data-cell="${id}:${col.k}" ${dis}><option value=""></option>${D.users.filter((u) => u.status === 'active' || Number(v) === u.id).map((u) => `<option value="${u.id}" ${Number(v) === u.id ? 'selected' : ''}>${esc(u.full_name)}</option>`).join('')}</select>`;
   if (col.type === 'date') return `<input type="date" data-cell="${id}:${col.k}" value="${esc(v || '')}" ${dis}>`;
   if (col.type === 'pct') return `<div class="xl-pctw"><input type="number" min="0" max="100" step="5" data-cell="${id}:percent" value="${m ? Math.round(m._pct) : ''}" ${dis}><span>%</span>${m ? `<div class="bar"><i style="width:${m._pct}%"></i></div>` : ''}</div>`;
-  return `<input type="text" data-cell="${id}:${col.k}" value="${esc(v || '')}" ${dis} ${!m ? `placeholder="${col.k === 'title' ? '+ Gõ tên hạng mục mới…' : ''}"` : ''}>`;
+  return `<textarea rows="1" data-cell="${id}:${col.k}" ${dis} ${!m && col.k === 'title' ? 'placeholder="+ Gõ tên hạng mục mới…"' : ''}>${esc(v || '')}</textarea>`;
 }
 
 function pgHead(c) {
@@ -506,18 +509,19 @@ function pgGantt(c) {
 
 function progressTab(c, ed) {
   const ms = pgSort(c._ms);
-  const grid = `<div class="xl-wrap"><table class="xl-grid">
-    <colgroup><col style="width:36px">${PG_COLS.map((x) => (x.w ? `<col style="width:${x.w}px">` : '<col>')).join('')}${ed ? '<col style="width:38px">' : ''}</colgroup>
-    <thead><tr class="xl-letters"><th></th>${PG_COLS.map((_, i) => `<th>${pgColName(i)}</th>`).join('')}${ed ? '<th></th>' : ''}</tr>
+  const W = pgWidths(); const total = 36 + PG_COLS.reduce((s, x) => s + W[x.k], 0) + (ed ? 38 : 0);
+  const grid = `<div class="xl-wrap"><table class="xl-grid" style="width:${total}px">
+    <colgroup><col style="width:36px">${PG_COLS.map((x) => `<col data-colk="${x.k}" style="width:${W[x.k]}px">`).join('')}${ed ? '<col style="width:38px">' : ''}</colgroup>
+    <thead><tr class="xl-letters"><th></th>${PG_COLS.map((x, i) => `<th>${pgColName(i)}<span class="xl-rz" data-rz="${x.k}" title="Kéo để đổi độ rộng cột, bấm đúp để về mặc định"></span></th>`).join('')}${ed ? '<th></th>' : ''}</tr>
     <tr class="xl-labels"><th>1</th>${PG_COLS.map((x) => `<th>${x.label}</th>`).join('')}${ed ? '<th></th>' : ''}</tr></thead>
     <tbody>${ms.map((m, i) => `<tr data-row="${m.id}" class="${m._late ? 'is-late' : m._done ? 'is-done' : ''}"><th>${i + 2}</th>${PG_COLS.map((x) => `<td class="xl-${x.type}" data-col="${x.k}">${pgCell(x, m, ed)}</td>`).join('')}${ed ? `<td class="xl-act"><button class="ib t-red" data-xdel="${m.id}" title="Xóa hạng mục">${ic('trash')}</button></td>` : ''}</tr>`).join('')}
     ${ed ? `<tr class="xl-new"><th>${ms.length + 2}</th>${PG_COLS.map((x) => `<td class="xl-${x.type}">${pgCell(x, null, ed)}</td>`).join('')}<td></td></tr>` : ''}
     ${!ms.length && !ed ? '<tr><td colspan="99" class="empty">Chưa có hạng mục tiến độ</td></tr>' : ''}</tbody>
     <tfoot><tr><th></th><td><b>Tiến độ chung</b></td><td></td><td></td><td></td><td></td><td class="xl-pct" id="pgTotal">${bar(c._progress)}</td><td></td><td></td>${ed ? '<td></td>' : ''}</tr></tfoot>
   </table></div>
-  <p class="muted small xl-tip">${ed ? 'Bấm vào ô để sửa trực tiếp như Excel, dùng phím Tab để sang ô kế tiếp. Dữ liệu tự lưu khi rời khỏi ô. Gõ tên vào dòng cuối để thêm hạng mục mới. Nhập 100% hoặc ngày hoàn thành thực tế thì hạng mục được tính là đã xong.' : 'Bạn đang ở quyền chỉ xem.'} Tiến độ chung là trung bình % của các hạng mục (có tính tỷ trọng nếu đã nhập).</p>`;
+  <p class="muted small xl-tip">${ed ? 'Bấm vào ô để sửa trực tiếp như Excel, dùng phím Tab để sang ô kế tiếp, Shift + Enter để xuống dòng trong ô. Kéo mép tiêu đề cột (A, B, C…) để đổi độ rộng. Dữ liệu tự lưu khi rời khỏi ô. Gõ tên vào dòng cuối để thêm hạng mục mới. Nhập 100% hoặc ngày hoàn thành thực tế thì hạng mục được tính là đã xong.' : 'Bạn đang ở quyền chỉ xem.'} Tiến độ chung là trung bình % của các hạng mục (có tính tỷ trọng nếu đã nhập).</p>`;
   return `<div id="pgHead">${pgHead(c)}</div>`
-    + card('Bảng tiến độ thực hiện', 'sheet', grid, `${ed ? btn('pgimp', 'upload', 'Nhập Excel', 'soft') : ''}${btn('pgxl', 'sheet', 'Xuất Excel', 'xl')}${ed ? `<button class="btn sm" id="pgform">${ic('plus')}Thêm bằng biểu mẫu</button>` : ''}`)
+    + card('Bảng tiến độ thực hiện', 'sheet', grid, `${btn('pgfs', 'expand', 'Toàn màn hình', '')}${ed ? btn('pgimp', 'upload', 'Nhập Excel', 'soft') : ''}${btn('pgxl', 'sheet', 'Xuất Excel', 'xl')}${ed ? `<button class="btn sm" id="pgform">${ic('plus')}Thêm bằng biểu mẫu</button>` : ''}`)
     + card('Biểu đồ tiến độ theo thời gian', 'calendar', `<div id="pgGantt">${pgGantt(c)}</div>`);
 }
 
@@ -528,6 +532,30 @@ function bindProgressTab(c, ed, reload) {
     rows.push(['', 'Tiến độ chung', '', '', '', '', Math.round(c._progress), '', '']);
     exportXlsx(`Tien-do-${c.code || c.contract_no}`, `Bảng tiến độ – ${c.code || ''} – ${c.title}`, ['STT', 'Hạng mục / công việc', 'Người phụ trách', 'Bắt đầu (KH)', 'Hoàn thành (KH)', 'Hoàn thành thực tế', '% hoàn thành', 'Trạng thái', 'Ghi chú'], rows);
   };
+  // xem toàn bộ chữ: ô tự giãn theo nội dung
+  $$('.xl-grid textarea').forEach((t) => { pgFit(t); t.addEventListener('input', () => pgFit(t)); });
+  // toàn màn hình
+  const cardEl = $('.xl-wrap').closest('.card');
+  const setFull = (on) => { G.pgFull = on; cardEl.classList.toggle('xl-full', on); document.body.classList.toggle('no-scroll', on); $('#pgfs').innerHTML = on ? `${ic('x')}Thoát toàn màn hình` : `${ic('expand')}Toàn màn hình`; $$('.xl-grid textarea').forEach(pgFit); };
+  $('#pgfs').onclick = () => setFull(!G.pgFull);
+  if (G.pgFull) setFull(true);
+  if (!G.pgEsc) { G.pgEsc = true; document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && G.pgFull && !document.querySelector('.modal-bg')) { const b = $('#pgfs'); if (b) b.click(); else G.pgFull = false; } }); }
+  // kéo đổi độ rộng cột
+  const table = $('.xl-grid');
+  $$('[data-rz]').forEach((h) => {
+    h.onmousedown = (e) => {
+      e.preventDefault(); const k = h.dataset.rz; const col = $(`col[data-colk="${k}"]`, table);
+      const x0 = e.clientX; const w0 = col.getBoundingClientRect().width || parseFloat(col.style.width); const t0 = table.getBoundingClientRect().width;
+      document.body.classList.add('col-resizing');
+      const move = (ev) => { const w = Math.max(60, Math.round(w0 + ev.clientX - x0)); col.style.width = w + 'px'; table.style.width = t0 + (w - w0) + 'px'; };
+      const up = () => {
+        document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); document.body.classList.remove('col-resizing');
+        const W = pgWidths(); W[k] = parseFloat(col.style.width); localStorage.setItem(PG_W_KEY, JSON.stringify(W)); $$('.xl-grid textarea').forEach(pgFit);
+      };
+      document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+    };
+    h.ondblclick = () => { const W = pgWidths(); W[h.dataset.rz] = PG_COLS.find((c) => c.k === h.dataset.rz).w; localStorage.setItem(PG_W_KEY, JSON.stringify(W)); route(); };
+  });
   if (!ed) return;
   $('#pgimp').onclick = () => importMilestones(c);
   if ($('#pgform')) $('#pgform').onclick = () => openRecordForm('milestones', { preset: { contract_id: id, owner_id: c.owner_id }, hide: ['contract_id', 'done'] });
@@ -543,7 +571,7 @@ function bindProgressTab(c, ed, reload) {
     }
   };
   $$('[data-cell]').forEach((el) => {
-    el.onkeydown = (e) => { if (e.key === 'Enter' && el.tagName === 'INPUT') { e.preventDefault(); el.blur(); } };
+    el.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) { e.preventDefault(); el.blur(); } };
     el.onchange = async () => {
       const [rid, k] = el.dataset.cell.split(':'); let v = el.value;
       if (rid === 'new') {

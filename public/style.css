@@ -336,7 +336,7 @@ table { width: 100%; border-collapse: collapse; }
 /* ---- Bảng tiến độ dạng Excel ---- */
 .kpis.k5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .xl-wrap { overflow-x: auto; border: 1px solid #c9d2dc; border-radius: 8px; background: #fff; }
-.xl-grid { border-collapse: collapse; table-layout: fixed; width: 100%; min-width: 1040px; font-size: 13px; }
+.xl-grid { border-collapse: collapse; table-layout: fixed; min-width: 100%; font-size: 13px; }
 .xl-grid th, .xl-grid td { border: 1px solid #d9e0e7; padding: 0; height: 34px; vertical-align: middle; }
 .xl-grid thead th { background: #f1f4f7; color: #475569; font-weight: 600; text-align: center; }
 .xl-grid .xl-letters th { height: 22px; font-size: 11px; color: #8a9aa8; font-weight: 500; }
@@ -402,3 +402,22 @@ table { width: 100%; border-collapse: collapse; }
 .imp-tbl td.imp-note { white-space: normal; min-width: 220px; max-width: 320px; }
 .imp-tbl tr.imp-err td { background: #fff5f5; }
 @media (max-width: 700px) { .imp-pick { grid-template-columns: 1fr; } }
+
+/* Bảng tiến độ: ô chữ tự giãn, kéo đổi cột, toàn màn hình */
+.xl-grid td { height: auto; min-height: 34px; }
+.xl-grid td textarea { display: block; width: 100%; min-height: 34px; border: 0; background: transparent; padding: 8px 8px 7px; font: inherit; line-height: 1.4; color: var(--ink); resize: none; overflow: hidden; white-space: pre-wrap; word-break: break-word; border-radius: 0; }
+.xl-grid td textarea:focus { outline: 2px solid #217346; outline-offset: -2px; background: #fff; }
+.xl-grid td textarea:disabled { color: var(--ink); }
+.xl-grid tr.xl-new textarea::placeholder { color: #9fb0bf; font-style: italic; }
+.xl-grid .xl-letters th { position: relative; }
+.xl-rz { position: absolute; top: 0; right: -4px; width: 8px; height: 100%; cursor: col-resize; z-index: 3; }
+.xl-rz:hover, body.col-resizing .xl-rz { background: rgba(37, 115, 187, .35); }
+body.col-resizing { cursor: col-resize; user-select: none; }
+.xl-wrap { max-width: 100%; }
+.card.xl-full { position: fixed; inset: 0; z-index: 70; border-radius: 0; margin: 0; overflow: auto; padding: 16px 22px; }
+.card.xl-full .xl-wrap { max-height: none; }
+body.no-scroll { overflow: hidden; }
+/* Cố định cột số dòng và cột Hạng mục khi cuộn ngang (giống Freeze Panes của Excel) */
+.xl-grid tr > :first-child { position: sticky; left: 0; z-index: 2; }
+.xl-grid tr > :nth-child(2) { position: sticky; left: 36px; z-index: 2; box-shadow: 2px 0 0 #c9d2dc; }
+.xl-grid td:nth-child(2) { background: #fff; }

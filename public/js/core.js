@@ -60,6 +60,7 @@ const ICONS = {
   clip: 'M20 11.5 12 19.5a5 5 0 0 1-7-7L13.5 4a3.5 3.5 0 0 1 5 5L10 17.5a2 2 0 0 1-3-3L15 6.5',
   download: 'M12 3v12M7 10l5 5 5-5M4 21h16',
   upload: 'M12 16V4M7 9l5-5 5 5M4 20h16',
+  expand: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   plus: 'M12 5v14M5 12h14',
   sheet: 'M4 3h16v18H4zM4 9h16M4 15h16M10 3v18',
   printer: 'M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z',

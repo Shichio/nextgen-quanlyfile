@@ -1,0 +1,12 @@
+# Caddy tự xin và tự gia hạn chứng chỉ HTTPS miễn phí (Let's Encrypt)
+{$TEN_MIEN} {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	request_body {
+		max_size 200MB
+	}
+	reverse_proxy web:3000
+}

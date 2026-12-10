@@ -1,0 +1,32 @@
+# Chạy: docker compose up -d   (cần file .env, xem .env.example)
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    environment:
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?Hãy điền ADMIN_USERNAME trong file .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Hãy điền ADMIN_PASSWORD trong file .env}
+      MAX_FILE_MB: ${MAX_FILE_MB:-50}
+    volumes:
+      - ./data:/app/data
+      - ./sao-luu:/app/sao-luu
+    # Không mở cổng 3000 ra ngoài: chỉ Caddy (HTTPS) được nói chuyện với web
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      TEN_MIEN: ${TEN_MIEN:?Hãy điền TEN_MIEN trong file .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -45,6 +45,14 @@ function toast(t, bad) {
   document.body.appendChild(d); setTimeout(() => d.remove(), 3000);
 }
 
+function undoToast(t, fn, ms = 10000) {
+  const d = document.createElement('div'); d.className = 'toast undo';
+  d.innerHTML = '<span></span><button type="button">Hoàn tác</button>'; d.firstChild.textContent = t;
+  const tm = setTimeout(() => d.remove(), ms);
+  d.querySelector('button').onclick = () => { clearTimeout(tm); d.remove(); fn(); };
+  document.body.appendChild(d);
+}
+
 // ---------- Biểu tượng (SVG nét mảnh) ----------
 const ICONS = {
   home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',

@@ -536,7 +536,7 @@ function progressTab(c, ed) {
   </table></div>
   <p class="muted small xl-tip">${ed ? 'Bấm vào ô để sửa trực tiếp như Excel, dùng phím Tab để sang ô kế tiếp, Shift + Enter để xuống dòng trong ô. Kéo mép tiêu đề cột (A, B, C…) để đổi độ rộng. Dữ liệu tự lưu khi rời khỏi ô. Gõ tên vào dòng cuối để thêm hạng mục mới. Nhập 100% hoặc ngày hoàn thành thực tế thì hạng mục được tính là đã xong.' : 'Bạn đang ở quyền chỉ xem.'} Tiến độ chung là trung bình % của các hạng mục (có tính tỷ trọng nếu đã nhập).</p>`;
   return `<div id="pgHead">${pgHead(c)}</div>`
-    + card('Bảng tiến độ thực hiện', 'sheet', grid, `${btn('pgfs', 'expand', 'Toàn màn hình', '')}${ed ? btn('pgimp', 'upload', 'Nhập Excel', 'soft') : ''}${btn('pgxl', 'sheet', 'Xuất Excel', 'xl')}${ed ? `<button class="btn sm" id="pgform">${ic('plus')}Thêm bằng biểu mẫu</button>` : ''}`)
+    + card('Bảng tiến độ thực hiện', 'sheet', grid, `${btn('pgfs', 'expand', 'Toàn màn hình', '')}${ed ? btn('pgimp', 'upload', 'Nhập Excel', 'soft') : ''}${btn('pgxl', 'sheet', 'Xuất Excel', 'xl')}${ed ? `<button class="btn sm" id="pgform">${ic('plus')}Thêm bằng biểu mẫu</button>` : ''}${ed && c._ms.length ? btn('pgclr', 'trash', 'Xóa toàn bộ', 'danger') : ''}`)
     + card('Biểu đồ tiến độ theo thời gian', 'calendar', `<div id="pgGantt">${pgGantt(c)}</div>`);
 }
 
@@ -573,6 +573,17 @@ function bindProgressTab(c, ed, reload) {
   });
   if (!ed) return;
   $('#pgimp').onclick = () => importMilestones(c);
+  if ($('#pgclr')) $('#pgclr').onclick = async () => {
+    const ids = c._ms.map((m) => m.id);
+    if (!ids.length) return;
+    if (!(await askConfirm(`Xóa toàn bộ ${ids.length} hạng mục tiến độ của hợp đồng ${c.contract_no || ''}? Các hạng mục sẽ được chuyển vào Thùng rác và có thể khôi phục.`, { ok: 'Xóa toàn bộ', danger: true }))) return;
+    await api('DELETE', '/api/r/milestones', { ids });
+    await reload();
+    undoToast(`Đã xóa ${ids.length} hạng mục tiến độ.`, async () => {
+      await api('POST', '/api/trash/restore', { items: ids.map((x) => ({ res: 'milestones', id: x })) });
+      toast('Đã khôi phục bảng tiến độ.'); await reload();
+    });
+  };
   if ($('#pgform')) $('#pgform').onclick = () => openRecordForm('milestones', { preset: { contract_id: id, owner_id: c.owner_id }, hide: ['contract_id', 'done'] });
   const refreshSide = () => {
     derive();

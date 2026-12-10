@@ -5,12 +5,12 @@
     const ts = (n, h = '09:00:00') => day(n) + ' ' + h;
     const yr = new Date().getFullYear();
     const users = [
-      { id: 1, username: 'admin', full_name: 'Andy Nguyễn', email: 'admin@nextgen.vn', department: 'Ban Giám đốc', role: 'admin', status: 'active', created_at: ts(-200), pw: '123456' },
-      { id: 2, username: 'lan.tt', full_name: 'Trần Thị Lan', email: 'lan@nextgen.vn', department: 'Phòng Thương mại', role: 'member', status: 'active', created_at: ts(-190), pw: '123456' },
-      { id: 3, username: 'hung.nv', full_name: 'Nguyễn Văn Hùng', email: 'hung@nextgen.vn', department: 'Phòng Dự án', role: 'member', status: 'active', created_at: ts(-180), pw: '123456' },
-      { id: 4, username: 'mai.pt', full_name: 'Phạm Thu Mai', email: 'mai@nextgen.vn', department: 'Phòng Kế toán', role: 'member', status: 'active', created_at: ts(-170), pw: '123456' },
-      { id: 5, username: 'quan.lm', full_name: 'Lê Minh Quân', email: 'quan@nextgen.vn', department: 'Phòng Kỹ thuật', role: 'viewer', status: 'active', created_at: ts(-100), pw: '123456' },
-      { id: 6, username: 'minh.pq', full_name: 'Phạm Quang Minh', email: 'minh@nextgen.vn', department: 'Phòng HSE', role: 'member', status: 'pending', created_at: ts(-1, '15:20:00'), pw: '123456' },
+      { id: 1, username: 'admin', full_name: 'Quản trị viên', email: 'admin@nextgen.example', department: 'Ban Giám đốc', role: 'admin', status: 'active', created_at: ts(-200), pw: '123456' },
+      { id: 2, username: 'lan.tt', full_name: 'Trần Thị Lan', email: 'lan@nextgen.example', department: 'Phòng Thương mại', role: 'member', status: 'active', created_at: ts(-190), pw: '123456' },
+      { id: 3, username: 'hung.nv', full_name: 'Nguyễn Văn Hùng', email: 'hung@nextgen.example', department: 'Phòng Dự án', role: 'member', status: 'active', created_at: ts(-180), pw: '123456' },
+      { id: 4, username: 'mai.pt', full_name: 'Phạm Thu Mai', email: 'mai@nextgen.example', department: 'Phòng Kế toán', role: 'member', status: 'active', created_at: ts(-170), pw: '123456' },
+      { id: 5, username: 'quan.lm', full_name: 'Lê Minh Quân', email: 'quan@nextgen.example', department: 'Phòng Kỹ thuật', role: 'viewer', status: 'active', created_at: ts(-100), pw: '123456' },
+      { id: 6, username: 'minh.pq', full_name: 'Phạm Quang Minh', email: 'minh@nextgen.example', department: 'Phòng HSE', role: 'member', status: 'pending', created_at: ts(-1, '15:20:00'), pw: '123456' },
     ];
     const P = (id, name, kind, tax, contact, phone) => ({ id, code: `DT${yr}-${String(id).padStart(4, '0')}`, name, kind, tax_code: tax, contact_name: contact, phone, email: '', address: 'Bà Rịa – Vũng Tàu', status: 'Đang hợp tác', notes: '', created_at: ts(-200) });
     const partners = [

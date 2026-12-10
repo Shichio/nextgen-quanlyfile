@@ -81,7 +81,7 @@ nano .env
 
 5. Trong cửa sổ `nano`, sửa 3 dòng:
    - `TEN_MIEN=` tên miền ở Bước 2, ví dụ `hopdong.tencongty.vn`
-   - `ADMIN_USERNAME=` tên đăng nhập quản trị, ví dụ `andy`
+   - `ADMIN_USERNAME=` tên đăng nhập quản trị, ví dụ `quantri`
    - `ADMIN_PASSWORD=` mật khẩu quản trị, **ít nhất 8 ký tự, khó đoán**
 
    Bấm `Ctrl + O`, Enter để lưu, rồi bấm `Ctrl + X` để thoát.

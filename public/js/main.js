@@ -64,8 +64,8 @@ const cLink = (c) => (c ? `<a href="#/ho-so/${c.id}" class="code">${esc(c.code |
 function notifications() {
   const out = []; const T = today();
   for (const p of D.payment_plans) {
-    if (p._state === 'Quá hạn') out.push({ type: 'Quá hạn thanh toán', tone: 'red', title: `${p._c.code || p._c.contract_no} · ${p.phase}`, detail: `${p._c.title} – còn ${fmtMoney(p._remain, p._c.currency)}`, when: `Quá hạn ${p._late} ngày`, date: p.due_date, link: `#/ho-so/${p._c.id}/thanh-toan` });
-    if (p._state === 'Sắp đến hạn') out.push({ type: 'Sắp đến hạn thanh toán', tone: 'orange', title: `${p._c.code || p._c.contract_no} · ${p.phase}`, detail: `${p._c.title} – ${fmtMoney(p._remain, p._c.currency)}`, when: `Hạn ${fmtDate(p.due_date)}`, date: p.due_date, link: `#/ho-so/${p._c.id}/thanh-toan` });
+    if (p._state === 'Quá hạn') out.push({ type: 'Quá hạn thanh toán', tone: 'red', title: `${p._c.code || p._c.contract_no} · ${p.phase}`, detail: `${p._c.title}${MV() ? ' – còn ' + fmtMoney(p._remain, p._c.currency) : ''}`, when: `Quá hạn ${p._late} ngày`, date: p.due_date, link: `#/ho-so/${p._c.id}/thanh-toan` });
+    if (p._state === 'Sắp đến hạn') out.push({ type: 'Sắp đến hạn thanh toán', tone: 'orange', title: `${p._c.code || p._c.contract_no} · ${p.phase}`, detail: `${p._c.title}${MV() ? ' – ' + fmtMoney(p._remain, p._c.currency) : ''}`, when: `Hạn ${fmtDate(p.due_date)}`, date: p.due_date, link: `#/ho-so/${p._c.id}/thanh-toan` });
   }
   for (const c of D.contracts) {
     if (c._state === 'Đã hết hạn') out.push({ type: 'Hợp đồng hết hạn', tone: 'red', title: c.code || c.contract_no, detail: `${c.title} – hết hạn nhưng trạng thái vẫn "${c.status}"`, when: `${-c._days} ngày trước`, date: c._end, link: `#/ho-so/${c.id}` });

@@ -78,10 +78,10 @@
     PAY(14, 320000000, -80); PAY(15, 320000000, -50);
     PAY(17, 362500000, -135); PAY(18, 362500000, -45);
     PAY(21, 48000, -195);
-    PAY(22, 500000000, -60, 'Bù trừ công nợ');
-    PAY(25, 660000000, -185); PAY(26, 660000000, -85);
-    PAY(28, 126000000, -48); PAY(29, 127000000, -8);
-    PAY(31, 3200000000, -198);
+    PAY(23, 500000000, -60, 'Bù trừ công nợ');
+    PAY(26, 660000000, -185); PAY(27, 660000000, -85);
+    PAY(29, 126000000, -48); PAY(30, 127000000, -8);
+    PAY(32, 3200000000, -198);
     const appendices = [
       { id: 1, code: `PL${yr}-0001`, contract_id: 1, appendix_no: 'PL-01', title: 'Bổ sung 20 bộ van cầu DN50', sign_date: day(-70), value_increase: 380000000, value_decrease: 0, new_end_date: null, status: 'Đã ký', notes: '' },
       { id: 2, code: `PL${yr}-0002`, contract_id: 3, appendix_no: 'PL-02', title: 'Gia hạn thời gian thi công', sign_date: day(-30), value_increase: 0, value_decrease: 0, new_end_date: day(20), status: 'Dự thảo', notes: 'Chờ khách hàng ký.' },

@@ -22,6 +22,12 @@ function resourcePage(o) {
   $('#xls').onclick = t.exportExcel; $('#pdf').onclick = t.print;
   if (o.after) o.after();
 }
+// Số tiền ở nhóm Tổng quan: mặc định ẩn. Chỉ quản trị viên bấm "Hiện số tiền" mới thấy (trong phiên làm việc hiện tại).
+const fmtInt = (v) => (Math.abs(v - Math.round(v)) < 1e-6 ? String(Math.round(v)) : '');
+const MV = () => !!(typeof me !== 'undefined' && me && me.role === 'admin' && G.showMoney);
+const moneyBtn = () => (me && me.role === 'admin' ? `<button class="btn ${G.showMoney ? 'warnb' : ''}" data-mtg="1" title="Chỉ quản trị viên thấy nút này">${ic(G.showMoney ? 'eye' : 'key')}${G.showMoney ? 'Ẩn số tiền' : 'Hiện số tiền'}</button>` : '');
+const moneyNote = () => (MV() ? '' : `<div class="msg money-note">${ic('key')}Số tiền đang được ẩn ở nhóm Tổng quan vì là thông tin nhạy cảm.${me && me.role === 'admin' ? ' Quản trị viên có thể bấm "Hiện số tiền" để xem tạm thời.' : ''}</div>`);
+document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-mtg]')) { G.showMoney = !G.showMoney; route(); } });
 const cCol = { k: 'contract', label: 'Hợp đồng', v: (r) => (r._c ? r._c.code || r._c.contract_no : ''), html: (r) => cLink(r._c) };
 const cTitleCol = { k: 'ctitle', label: 'Tên hợp đồng', v: (r) => (r._c ? r._c.title : ''), w: 180 };
 const contractFilter = { k: 'contract_id', label: 'Hợp đồng', optsFn: () => D.contracts.map((c) => [c.id, c.code || c.contract_no]), match: (r, v) => Number(r.contract_id) === Number(v) };
@@ -40,29 +46,29 @@ PAGES.dashboard = () => {
   const pState = ['Đã thanh toán', 'Thanh toán một phần', 'Chưa đến hạn', 'Sắp đến hạn', 'Quá hạn'];
   const pColors = ['#16a34a', '#0284c7', '#94a3b8', '#f28c18', '#dc2626'];
   const files = D.files.slice().sort((a, b) => String(b.uploaded_at).localeCompare(String(a.uploaded_at))).slice(0, 5);
-  setMain(head('Dashboard quản lý hợp đồng', `Tổng quan tình hình hợp đồng, thanh toán và công việc cần xử lý · ${periodText()}`, `${can.edit() ? '<a class="btn primary" href="#/hop-dong/them">' + ic('plus') + 'Tạo hợp đồng</a>' : ''}<button class="btn" onclick="loadData().then(route)">${ic('refresh')}Làm mới</button>`, REPORT_TABS('dashboard')) + `
+  setMain(head('Dashboard quản lý hợp đồng', `Tổng quan tình hình hợp đồng, thanh toán và công việc cần xử lý · ${periodText()}`, `${moneyBtn()}${can.edit() ? '<a class="btn primary" href="#/hop-dong/them">' + ic('plus') + 'Tạo hợp đồng</a>' : ''}<button class="btn" onclick="loadData().then(route)">${ic('refresh')}Làm mới</button>`, REPORT_TABS('dashboard')) + moneyNote() + `
     <div class="kpis k6">
-      ${kpi('file', 'Tổng số hợp đồng', fmtNum(cs.length), `${fmtShort(sum(cs, '_value'))} giá trị`, 'teal')}
+      ${kpi('file', 'Tổng số hợp đồng', fmtNum(cs.length), MV() ? `${fmtShort(sum(cs, '_value'))} giá trị` : `${cs.filter((c) => ACTIVE.includes(c.status)).length} đang hiệu lực`, 'teal')}
       ${kpi('play', 'Đang thực hiện', fmtNum(cs.filter((c) => c.status === 'Đang thực hiện').length), `${cs.filter((c) => c.status === 'Đã ký').length} đã ký chờ triển khai`, 'blue')}
       ${kpi('clock', 'Sắp hết hạn', fmtNum(D.contracts.filter((c) => c._state === 'Sắp hết hạn').length), `trong ${D.settings.expiring_days} ngày tới`, 'orange')}
       ${kpi('alert', 'Đã hết hạn', fmtNum(D.contracts.filter((c) => c._state === 'Đã hết hạn').length), 'chưa cập nhật trạng thái', 'red')}
       ${kpi('list', 'Chờ thanh lý', fmtNum(cs.filter((c) => c.status === 'Chờ thanh lý').length), `${cs.filter((c) => c.status === 'Đã thanh lý').length} đã thanh lý`, 'violet')}
-      ${kpi('wallet', 'Còn phải thanh toán', fmtShort(sum(cs.filter((c) => c.currency !== 'USD' && c.currency !== 'EUR'), '_remain')), late.length ? `<span class="bad">${fmtShort(sum(late, '_remain'))} quá hạn</span>` : 'không có khoản quá hạn', 'green')}
+      ${MV() ? kpi('wallet', 'Còn phải thanh toán', fmtShort(sum(cs.filter((c) => c.currency !== 'USD' && c.currency !== 'EUR'), '_remain')), late.length ? `<span class="bad">${fmtShort(sum(late, '_remain'))} quá hạn</span>` : 'không có khoản quá hạn', 'green') : kpi('wallet', 'Đợt thanh toán quá hạn', fmtNum(late.length), `${plans.filter((p) => p._state === 'Sắp đến hạn').length} đợt sắp đến hạn`, late.length ? 'red' : 'green')}
     </div>
     <div class="g-main">
-      ${card('Danh sách hợp đồng gần đây', 'clock', `<div class="table-wrap"><table class="dt compact"><thead><tr><th>Mã hợp đồng</th><th>Tên hợp đồng</th><th>Đối tác</th><th>Ngày hết hạn</th><th class="num">Giá trị</th><th>Trạng thái</th><th>Người phụ trách</th></tr></thead><tbody>
-        ${recent.map((c) => `<tr class="click" onclick="location.hash='#/ho-so/${c.id}'"><td>${cLink(c)}</td><td>${esc(c.title)}</td><td>${esc(c._partner)}</td><td>${fmtDate(c._end)}</td><td class="num">${fmtMoney(c._value, c.currency)}</td><td>${chip(c._state)}</td><td>${esc(c._owner)}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Chưa có hợp đồng</td></tr>'}</tbody></table></div>`, '<a class="btn sm" href="#/hop-dong">Xem tất cả ' + ic('chev') + '</a>')}
+      ${card('Danh sách hợp đồng gần đây', 'clock', `<div class="table-wrap"><table class="dt compact"><thead><tr><th>Mã hợp đồng</th><th>Tên hợp đồng</th><th>Đối tác</th><th>Ngày hết hạn</th>${MV() ? '<th class="num">Giá trị</th>' : '<th>Tiến độ</th>'}<th>Trạng thái</th><th>Người phụ trách</th></tr></thead><tbody>
+        ${recent.map((c) => `<tr class="click" onclick="location.hash='#/ho-so/${c.id}'"><td>${cLink(c)}</td><td>${esc(c.title)}</td><td>${esc(c._partner)}</td><td>${fmtDate(c._end)}</td>${MV() ? `<td class="num">${fmtMoney(c._value, c.currency)}</td>` : `<td>${bar(c._progress)}</td>`}<td>${chip(c._state)}</td><td>${esc(c._owner)}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Chưa có hợp đồng</td></tr>'}</tbody></table></div>`, '<a class="btn sm" href="#/hop-dong">Xem tất cả ' + ic('chev') + '</a>')}
       ${card('Cảnh báo cần xử lý', 'bell', `<ul class="alerts">${late.slice(0, 6).map((p) => `<li onclick="location.hash='#/ho-so/${p._c.id}/thanh-toan'"><span class="ai t-red">${ic('alert')}</span><div><b>${esc(p.code || '')}</b><small>${esc(p._c.title)} · ${esc(p.phase)}</small></div><em>Quá hạn ${p._late} ngày<br>${fmtDate(p.due_date)}</em></li>`).join('') || '<li class="empty small">Không có khoản thanh toán quá hạn 👍</li>'}</ul>`, '<a class="btn sm" href="#/thong-bao">Xem tất cả ' + ic('chev') + '</a>')}
     </div>
     <div class="g2">
-      ${card(`Giá trị hợp đồng theo tháng (${y})`, 'chart', chartBars(MONTHS, [{ name: 'Giá trị', data: valM }]))}
+      ${MV() ? card(`Giá trị hợp đồng theo tháng (${y})`, 'chart', chartBars(MONTHS, [{ name: 'Giá trị', data: valM }])) : card(`Số hợp đồng ký theo tháng (${y})`, 'chart', chartBars(MONTHS, [{ name: 'Số hợp đồng', data: monthSeries(D.contracts.filter((c) => String(c.sign_date || c.start_date || '').startsWith(y)), (c) => c.sign_date || c.start_date, () => 1) }], { fmt: fmtInt }))}
       ${card('Tình trạng thanh toán', 'refresh', chartDonut(pState.map((s, i) => [s, plans.filter((p) => p._state === s).length, pColors[i]]), { sub: 'đợt thanh toán' }))}
-      ${card('Hợp đồng sắp hết hạn (12 tháng tới)', 'clock', chartLine(expL, [{ name: 'Số HĐ hết hạn', data: expM, color: '#f28c18' }], { fmt: (v) => Math.round(v) }))}
+      ${card('Hợp đồng sắp hết hạn (12 tháng tới)', 'clock', chartLine(expL, [{ name: 'Số HĐ hết hạn', data: expM, color: '#f28c18' }], { fmt: fmtInt }))}
       ${card('Tiến độ hợp đồng theo trạng thái', 'layers', stackRows(CONTRACT_STATUSES.filter((s) => cs.some((c) => c.status === s)).map((s) => { const g = cs.filter((c) => c.status === s); return [s, [g.filter((c) => c._progress >= 100).length, g.filter((c) => c._progress > 0 && c._progress < 100).length, g.filter((c) => !c._progress).length]]; }), [['Hoàn thành', '#16a34a'], ['Đang làm', '#f28c18'], ['Chưa bắt đầu', '#cbd5e1']]))}
     </div>
     <div class="g2">
       ${card('Tài liệu gần đây', 'folder', `<ul class="docs">${files.map((f) => `<li>${ic('file')}<div><a href="${fileUrl(f.id, true)}" target="_blank">${esc(f.original_name)}</a><small>${fmtDT(f.uploaded_at)} · ${esc(f._by)} · ${cLink(f._c)}</small></div></li>`).join('') || '<li class="empty small">Chưa có tài liệu</li>'}</ul>`, '<a class="btn sm" href="#/tai-lieu">Xem tất cả ' + ic('chev') + '</a>')}
-      ${card('Top đối tác theo giá trị', 'building', hbars(Object.entries(groupBy(cs, (c) => c._partner || '—')).map(([n, g]) => [n, sum(g, '_value')]).sort((a, b) => b[1] - a[1]).slice(0, 6)))}
+      ${MV() ? card('Top đối tác theo giá trị', 'building', hbars(Object.entries(groupBy(cs, (c) => c._partner || '—')).map(([n, g]) => [n, sum(g, '_value')]).sort((a, b) => b[1] - a[1]).slice(0, 6))) : card('Top đối tác theo số hợp đồng', 'building', hbars(Object.entries(groupBy(cs, (c) => c._partner || '—')).map(([n, g]) => [n, g.length]).sort((a, b) => b[1] - a[1]).slice(0, 6), { fmt: fmtNum }))}
     </div>`);
 };
 
@@ -72,19 +78,20 @@ PAGES['bao-cao-tong-hop'] = () => {
   const byType = Object.entries(groupBy(cs, (c) => c.type || 'Khác')).map(([k, g]) => [k, g.length]);
   const apps = D.appendices.filter((a) => cYear(a._c)); const accs = D.acceptances.filter((a) => cYear(a._c));
   const paidRatio = sum(cs, '_value') ? (100 * sum(cs, '_paid')) / sum(cs, '_value') : 0;
-  setMain(head('Báo cáo tổng hợp', `Tổng hợp hợp đồng, giá trị, phụ lục và nghiệm thu · ${periodText()}`, btn('xls', 'sheet', 'Xuất Excel', 'xl') + btn('pdf', 'printer', 'Xuất PDF', 'pdfb'), REPORT_TABS('bao-cao-tong-hop')) + `
-    <div class="kpis k6">${kpi('file', 'Tổng hợp đồng', fmtNum(cs.length), '', 'teal')}${kpi('dollar', 'Tổng giá trị hiệu lực', fmtShort(sum(cs, '_value')), 'đã gồm phụ lục', 'blue')}${kpi('check2', 'Đã thanh toán', fmtShort(sum(cs, '_paid')), `${Math.round(paidRatio)}% giá trị`, 'green')}${kpi('wallet', 'Còn phải thanh toán', fmtShort(sum(cs, '_remain')), '', 'orange')}${kpi('layers', 'Phụ lục', fmtNum(apps.length), `${apps.filter((a) => a.status === 'Đã ký').length} đã ký`, 'violet')}${kpi('shield', 'Nghiệm thu', fmtNum(accs.length), `${accs.filter((a) => a.status === 'Đã nghiệm thu').length} đã nghiệm thu`, 'amber')}</div>
+  setMain(head('Báo cáo tổng hợp', `Tổng hợp hợp đồng, ${MV() ? 'giá trị, ' : 'tiến độ, '}phụ lục và nghiệm thu · ${periodText()}`, moneyBtn() + btn('xls', 'sheet', 'Xuất Excel', 'xl') + btn('pdf', 'printer', 'Xuất PDF', 'pdfb'), REPORT_TABS('bao-cao-tong-hop')) + moneyNote() + `
+    <div class="kpis k6">${kpi('file', 'Tổng hợp đồng', fmtNum(cs.length), '', 'teal')}${MV() ? kpi('dollar', 'Tổng giá trị hiệu lực', fmtShort(sum(cs, '_value')), 'đã gồm phụ lục', 'blue') + kpi('check2', 'Đã thanh toán', fmtShort(sum(cs, '_paid')), `${Math.round(paidRatio)}% giá trị`, 'green') + kpi('wallet', 'Còn phải thanh toán', fmtShort(sum(cs, '_remain')), '', 'orange')
+      : kpi('play', 'Đang thực hiện', fmtNum(cs.filter((c) => c.status === 'Đang thực hiện').length), '', 'blue') + kpi('refresh', 'Tiến độ trung bình', Math.round(cs.length ? sum(cs, '_progress') / cs.length : 0) + '%', 'các hợp đồng trong kỳ', 'green') + kpi('clock', 'Sắp / đã hết hạn', fmtNum(cs.filter((c) => c._state === 'Sắp hết hạn' || c._state === 'Đã hết hạn').length), '', 'orange')}${kpi('layers', 'Phụ lục', fmtNum(apps.length), `${apps.filter((a) => a.status === 'Đã ký').length} đã ký`, 'violet')}${kpi('shield', 'Nghiệm thu', fmtNum(accs.length), `${accs.filter((a) => a.status === 'Đã nghiệm thu').length} đã nghiệm thu`, 'amber')}</div>
     <div class="g3">
-      ${card(`Giá trị hợp đồng ký theo tháng (${y})`, 'chart', chartBars(MONTHS, [{ name: 'Giá trị', data: monthSeries(ys, (c) => c.sign_date || c.start_date, (c) => c._value) }]))}
+      ${MV() ? card(`Giá trị hợp đồng ký theo tháng (${y})`, 'chart', chartBars(MONTHS, [{ name: 'Giá trị', data: monthSeries(ys, (c) => c.sign_date || c.start_date, (c) => c._value) }])) : card('Tiến độ trung bình theo loại hợp đồng', 'refresh', hbars(Object.entries(groupBy(cs, (c) => c.type || 'Khác')).map(([k, g]) => [k, Math.round(sum(g, '_progress') / g.length)]).sort((a, b) => b[1] - a[1]), { fmt: (v) => v + '%', max: 100 }))}
       ${card('Cơ cấu loại hợp đồng', 'grid', chartDonut(byType, { sub: 'hợp đồng' }))}
       ${card('Trạng thái hợp đồng', 'list', hbars(CONTRACT_STATUSES.map((s) => [s, cs.filter((c) => c.status === s).length]).filter((x) => x[1]), { fmt: fmtNum }))}
-      ${card(`Số hợp đồng mới theo tháng (${y})`, 'chart', chartLine(MONTHS, [{ name: 'Số HĐ', data: monthSeries(ys, (c) => c.sign_date || c.start_date, () => 1) }], { fmt: (v) => Math.round(v) }))}
-      ${card('Top đối tác theo giá trị', 'building', hbars(Object.entries(groupBy(cs, (c) => c._partner || '—')).map(([n, g]) => [n, sum(g, '_value')]).sort((a, b) => b[1] - a[1]).slice(0, 7)))}
-      ${card('Tỷ lệ đã thanh toán', 'percent', chartDonut([['Đã thanh toán', sum(cs, '_paid'), '#16a34a'], ['Còn lại', sum(cs, '_remain'), '#e2e8f0']], { center: Math.round(paidRatio) + '%', sub: 'đã thu', fmt: fmtShort }))}
+      ${card(`Số hợp đồng mới theo tháng (${y})`, 'chart', chartLine(MONTHS, [{ name: 'Số HĐ', data: monthSeries(ys, (c) => c.sign_date || c.start_date, () => 1) }], { fmt: fmtInt }))}
+      ${MV() ? card('Top đối tác theo giá trị', 'building', hbars(Object.entries(groupBy(cs, (c) => c._partner || '—')).map(([n, g]) => [n, sum(g, '_value')]).sort((a, b) => b[1] - a[1]).slice(0, 7))) : card('Top đối tác theo số hợp đồng', 'building', hbars(Object.entries(groupBy(cs, (c) => c._partner || '—')).map(([n, g]) => [n, g.length]).sort((a, b) => b[1] - a[1]).slice(0, 7), { fmt: fmtNum }))}
+      ${MV() ? card('Tỷ lệ đã thanh toán', 'percent', chartDonut([['Đã thanh toán', sum(cs, '_paid'), '#16a34a'], ['Còn lại', sum(cs, '_remain'), '#e2e8f0']], { center: Math.round(paidRatio) + '%', sub: 'đã thu', fmt: fmtShort })) : card('Tình trạng tiến độ', 'percent', chartDonut([['Hoàn thành', cs.filter((c) => c._progress >= 100).length, '#16a34a'], ['Đang làm', cs.filter((c) => c._progress > 0 && c._progress < 100).length, '#f28c18'], ['Chưa bắt đầu', cs.filter((c) => !c._progress).length, '#cbd5e1']], { sub: 'hợp đồng' }))}
     </div><div id="tbl"></div>`);
   const t = mountTable($('#tbl'), { id: 'rpt-sum', title: 'Báo cáo tổng hợp hợp đồng', rows: cs, onRowClick: (c) => (location.hash = '#/ho-so/' + c.id), cols: [
     { k: 'code', label: 'Mã HĐ', html: (c) => cLink(c) }, { k: 'title', label: 'Tên hợp đồng', w: 180 }, { k: '_partner', label: 'Đối tác' }, { k: 'type', label: 'Loại' }, { k: 'department', label: 'Bộ phận' },
-    { k: 'sign_date', label: 'Ngày ký', html: (c) => fmtDate(c.sign_date), x: (c) => fmtDate(c.sign_date) }, { k: '_value', label: 'Giá trị hiệu lực', num: true }, { k: '_paid', label: 'Đã thanh toán', num: true }, { k: '_remain', label: 'Còn lại', num: true },
+    { k: 'sign_date', label: 'Ngày ký', html: (c) => fmtDate(c.sign_date), x: (c) => fmtDate(c.sign_date) }, ...(MV() ? [{ k: '_value', label: 'Giá trị hiệu lực', num: true }, { k: '_paid', label: 'Đã thanh toán', num: true }, { k: '_remain', label: 'Còn lại', num: true }] : [{ k: '_end', label: 'Ngày hết hạn', html: (c) => fmtDate(c._end), x: (c) => fmtDate(c._end) }]),
     { k: '_progress', label: 'Tiến độ', v: (c) => Math.round(c._progress), html: (c) => bar(c._progress) }, { k: '_state', label: 'Trạng thái', html: (c) => chip(c._state) }],
     filters: [{ k: 'type', label: 'Loại hợp đồng', optsFn: () => catVals('Loại hợp đồng') }, { k: 'department', label: 'Bộ phận', optsFn: () => catVals('Bộ phận') }, { k: '_state', label: 'Trạng thái', opts: [...CONTRACT_STATUSES, 'Sắp hết hạn', 'Đã hết hạn'] }] });
   $('#xls').onclick = t.exportExcel; $('#pdf').onclick = t.print;
@@ -93,11 +100,13 @@ PAGES['bao-cao-tong-hop'] = () => {
 PAGES['bao-cao-cong-no'] = () => {
   const cs = D.contracts.filter((c) => cYear(c) && !['Dự thảo', 'Đã hủy'].includes(c.status));
   const owing = cs.filter((c) => c._remain > 0);
-  setMain(head('Báo cáo công nợ', `Công nợ phải thu theo hợp đồng và đối tác · ${periodText()}`, btn('xls', 'sheet', 'Xuất Excel', 'xl') + btn('pdf', 'printer', 'Xuất PDF', 'pdfb'), REPORT_TABS('bao-cao-cong-no')) + `
-    <div class="kpis k5">${kpi('dollar', 'Tổng giá trị phải thu', fmtShort(sum(cs, '_value')), '', 'teal')}${kpi('check2', 'Đã thu', fmtShort(sum(cs, '_paid')), '', 'green')}${kpi('wallet', 'Còn phải thu', fmtShort(sum(cs, '_remain')), '', 'orange')}${kpi('alert', 'Nợ quá hạn', fmtShort(sum(cs, '_overdue')), `${cs.filter((c) => c._overdue > 0).length} hợp đồng`, 'red')}${kpi('file', 'Hợp đồng còn nợ', fmtNum(owing.length), `/${cs.length} hợp đồng`, 'violet')}</div>
+  const oPlans = D.payment_plans.filter((p) => p._state === 'Quá hạn' && cYear(p._c));
+  setMain(head('Báo cáo công nợ', `Công nợ phải thu theo hợp đồng và đối tác · ${periodText()}`, moneyBtn() + btn('xls', 'sheet', 'Xuất Excel', 'xl') + btn('pdf', 'printer', 'Xuất PDF', 'pdfb'), REPORT_TABS('bao-cao-cong-no')) + moneyNote() + `
+    <div class="kpis k5">${MV() ? kpi('dollar', 'Tổng giá trị phải thu', fmtShort(sum(cs, '_value')), '', 'teal') + kpi('check2', 'Đã thu', fmtShort(sum(cs, '_paid')), '', 'green') + kpi('wallet', 'Còn phải thu', fmtShort(sum(cs, '_remain')), '', 'orange') + kpi('alert', 'Nợ quá hạn', fmtShort(sum(cs, '_overdue')), `${cs.filter((c) => c._overdue > 0).length} hợp đồng`, 'red')
+      : kpi('file', 'Hợp đồng theo dõi', fmtNum(cs.length), '', 'teal') + kpi('check2', 'Đã thu đủ', fmtNum(cs.filter((c) => c._remain <= 0).length), 'hợp đồng', 'green') + kpi('clock', 'Đợt sắp đến hạn', fmtNum(D.payment_plans.filter((p) => p._state === 'Sắp đến hạn' && cYear(p._c)).length), '', 'orange') + kpi('alert', 'Đợt quá hạn', fmtNum(oPlans.length), `${cs.filter((c) => c._overdue > 0).length} hợp đồng`, 'red')}${kpi('file', 'Hợp đồng còn nợ', fmtNum(owing.length), `/${cs.length} hợp đồng`, 'violet')}</div>
     <div class="g2">
-      ${card('Công nợ theo đối tác', 'building', stackRows(Object.entries(groupBy(owing, (c) => c._partner || '—')).map(([n, g]) => [n, [sum(g, '_overdue'), sum(g, '_remain') - sum(g, '_overdue')]]).sort((a, b) => sum(b[1]) - sum(a[1])).slice(0, 8), [['Quá hạn', '#dc2626'], ['Trong hạn', '#2573bb']]))}
-      ${card('Tuổi nợ quá hạn', 'clock', (() => { const b = [['1–30 ngày', 0, '#f59e0b'], ['31–60 ngày', 0, '#f97316'], ['61–90 ngày', 0, '#ef4444'], ['Trên 90 ngày', 0, '#991b1b']]; D.payment_plans.filter((p) => p._state === 'Quá hạn' && cYear(p._c)).forEach((p) => { b[p._late <= 30 ? 0 : p._late <= 60 ? 1 : p._late <= 90 ? 2 : 3][1] += p._remain; }); return chartDonut(b, { fmt: fmtShort, sub: 'nợ quá hạn' }); })())}
+      ${MV() ? card('Công nợ theo đối tác', 'building', stackRows(Object.entries(groupBy(owing, (c) => c._partner || '—')).map(([n, g]) => [n, [sum(g, '_overdue'), sum(g, '_remain') - sum(g, '_overdue')]]).sort((a, b) => sum(b[1]) - sum(a[1])).slice(0, 8), [['Quá hạn', '#dc2626'], ['Trong hạn', '#2573bb']])) : card('Hợp đồng còn nợ theo đối tác', 'building', stackRows(Object.entries(groupBy(owing, (c) => c._partner || '—')).map(([n, g]) => [n, [g.filter((c) => c._overdue > 0).length, g.filter((c) => !(c._overdue > 0)).length]]).sort((a, b) => sum(b[1]) - sum(a[1])).slice(0, 8), [['Có quá hạn', '#dc2626'], ['Trong hạn', '#2573bb']]))}
+      ${card('Tuổi nợ quá hạn', 'clock', (() => { const b = [['1–30 ngày', 0, '#f59e0b'], ['31–60 ngày', 0, '#f97316'], ['61–90 ngày', 0, '#ef4444'], ['Trên 90 ngày', 0, '#991b1b']]; oPlans.forEach((p) => { b[p._late <= 30 ? 0 : p._late <= 60 ? 1 : p._late <= 90 ? 2 : 3][1] += MV() ? p._remain : 1; }); return chartDonut(b, MV() ? { fmt: fmtShort, sub: 'nợ quá hạn' } : { sub: 'đợt quá hạn' }); })())}
     </div><div id="tbl"></div>`);
   const t = mountTable($('#tbl'), debtTable('rpt-debt', 'Báo cáo công nợ hợp đồng', cs));
   $('#xls').onclick = t.exportExcel; $('#pdf').onclick = t.print;
@@ -105,10 +114,11 @@ PAGES['bao-cao-cong-no'] = () => {
 function debtTable(id, title, rows) {
   return { id, title, rows, onRowClick: (c) => (location.hash = `#/ho-so/${c.id}/thanh-toan`), sort: { k: '_remain', dir: 'desc' }, rowClass: (c) => (c._overdue > 0 ? 'row-bad' : ''), cols: [
     { k: 'code', label: 'Mã HĐ', html: (c) => cLink(c) }, { k: 'title', label: 'Tên hợp đồng', w: 180 }, { k: '_partner', label: 'Đối tác' }, { k: 'currency', label: 'Tiền tệ' },
-    { k: '_value', label: 'Giá trị hiệu lực', num: true }, { k: '_paid', label: 'Đã thanh toán', num: true }, { k: '_remain', label: 'Còn phải thanh toán', num: true },
-    { k: '_overdue', label: 'Quá hạn', num: true, html: (c) => (c._overdue ? `<b class="bad">${fmtNum(c._overdue)}</b>` : '0') },
+    ...(MV() || !String(id).startsWith('rpt') ? [{ k: '_value', label: 'Giá trị hiệu lực', num: true }, { k: '_paid', label: 'Đã thanh toán', num: true }, { k: '_remain', label: 'Còn phải thanh toán', num: true },
+    { k: '_overdue', label: 'Quá hạn', num: true, html: (c) => (c._overdue ? `<b class="bad">${fmtNum(c._overdue)}</b>` : '0') }]
+      : [{ k: 'ovd', label: 'Đợt quá hạn', v: (c) => D.payment_plans.filter((p) => p._c === c && p._state === 'Quá hạn').length, html: (c) => { const n = D.payment_plans.filter((p) => p._c === c && p._state === 'Quá hạn').length; return n ? `<b class="bad">${n}</b>` : '0'; } }]),
     { k: 'pct', label: '% đã thu', v: (c) => (c._value ? Math.round((100 * c._paid) / c._value) : 0), html: (c) => bar(c._value ? (100 * c._paid) / c._value : 0) },
-    { k: 'next', label: 'Đợt kế tiếp', v: (c) => { const p = D.payment_plans.filter((x) => x._c === c && x._remain > 0).sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)))[0]; return p ? `${p.phase} – ${fmtDate(p.due_date)}` : ''; } }],
+    { k: 'next', label: 'Đợt kế tiếp', w: 200, v: (c) => { const p = D.payment_plans.filter((x) => x._c === c && x._remain > 0).sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)))[0]; return p ? `${p.phase} – ${fmtDate(p.due_date)}` : ''; } }],
     filters: [partnerFilter, { k: 'debt', label: 'Tình trạng', opts: ['Còn nợ', 'Có quá hạn', 'Đã thu đủ'], match: (c, v) => (v === 'Còn nợ' ? c._remain > 0 : v === 'Có quá hạn' ? c._overdue > 0 : c._remain <= 0) }] };
 }
 
@@ -120,15 +130,20 @@ PAGES['bao-cao-thanh-toan'] = () => {
   const payM = monthSeries(D.payments.filter((p) => String(p.pay_date).startsWith(y)), (p) => p.pay_date, (p) => p.amount || 0);
   let acc = 0; const cum = payM.map((v) => (acc += v));
   const pState = ['Đã thanh toán', 'Thanh toán một phần', 'Chưa đến hạn', 'Sắp đến hạn', 'Quá hạn']; const pColors = ['#16a34a', '#0284c7', '#94a3b8', '#f28c18', '#dc2626'];
-  setMain(head('Báo cáo thanh toán', `Kế hoạch và thực tế thanh toán · ${periodText()}`, btn('xls', 'sheet', 'Xuất Excel', 'xl') + btn('pdf', 'printer', 'Xuất PDF', 'pdfb'), REPORT_TABS('bao-cao-thanh-toan')) + `
-    <div class="kpis k6">${kpi('calendar', 'Kế hoạch thanh toán', fmtShort(sum(plans, 'amount')), `${plans.length} đợt`, 'teal')}${kpi('check2', 'Đã thanh toán (theo đợt)', fmtShort(sum(plans, '_paid')), '', 'green')}${kpi('wallet', 'Còn phải thanh toán', fmtShort(sum(plans, '_remain')), '', 'orange')}${kpi('alert', 'Quá hạn', fmtShort(sum(plans.filter((p) => p._state === 'Quá hạn'), '_remain')), `${plans.filter((p) => p._state === 'Quá hạn').length} đợt`, 'red')}${kpi('dollar', 'Thực thu trong kỳ', fmtShort(sum(pays, 'amount')), `${pays.length} lần thanh toán`, 'blue')}${kpi('percent', 'Tỷ lệ hoàn thành', Math.round(ratio) + '%', '', 'violet')}</div>
+  const cnt = (arr, s) => arr.filter((p) => p._state === s).length;
+  const planC = monthSeries(D.payment_plans.filter((p) => String(p.due_date).startsWith(y)), (p) => p.due_date, () => 1);
+  const payC = monthSeries(D.payments.filter((p) => String(p.pay_date).startsWith(y)), (p) => p.pay_date, () => 1);
+  let accC = 0; const cumC = payC.map((v) => (accC += v));
+  setMain(head('Báo cáo thanh toán', `Kế hoạch và thực tế thanh toán · ${periodText()}`, moneyBtn() + btn('xls', 'sheet', 'Xuất Excel', 'xl') + btn('pdf', 'printer', 'Xuất PDF', 'pdfb'), REPORT_TABS('bao-cao-thanh-toan')) + moneyNote() + `
+    <div class="kpis k6">${MV() ? kpi('calendar', 'Kế hoạch thanh toán', fmtShort(sum(plans, 'amount')), `${plans.length} đợt`, 'teal') + kpi('check2', 'Đã thanh toán (theo đợt)', fmtShort(sum(plans, '_paid')), '', 'green') + kpi('wallet', 'Còn phải thanh toán', fmtShort(sum(plans, '_remain')), '', 'orange') + kpi('alert', 'Quá hạn', fmtShort(sum(plans.filter((p) => p._state === 'Quá hạn'), '_remain')), `${plans.filter((p) => p._state === 'Quá hạn').length} đợt`, 'red') + kpi('dollar', 'Thực thu trong kỳ', fmtShort(sum(pays, 'amount')), `${pays.length} lần thanh toán`, 'blue')
+      : kpi('calendar', 'Số đợt thanh toán', fmtNum(plans.length), 'trong kỳ', 'teal') + kpi('check2', 'Đã thanh toán đủ', fmtNum(cnt(plans, 'Đã thanh toán')), `${cnt(plans, 'Thanh toán một phần')} trả một phần`, 'green') + kpi('clock', 'Sắp đến hạn', fmtNum(cnt(plans, 'Sắp đến hạn')), `${cnt(plans, 'Chưa đến hạn')} chưa đến hạn`, 'orange') + kpi('alert', 'Quá hạn', fmtNum(cnt(plans, 'Quá hạn')), 'đợt', 'red') + kpi('dollar', 'Lần thanh toán', fmtNum(pays.length), 'trong kỳ', 'blue')}${kpi('percent', 'Tỷ lệ hoàn thành', Math.round(ratio) + '%', '', 'violet')}</div>
     <div class="g3">
-      ${card(`Kế hoạch và thực tế theo tháng (${y})`, 'chart', chartBars(MONTHS, [{ name: 'Kế hoạch', data: planM, color: '#94a3b8' }, { name: 'Thực thu', data: payM, color: '#2573bb' }]))}
-      ${card(`Lũy kế thực thu (${y})`, 'chart', chartLine(MONTHS, [{ name: 'Lũy kế', data: cum, color: '#16a34a' }]))}
+      ${MV() ? card(`Kế hoạch và thực tế theo tháng (${y})`, 'chart', chartBars(MONTHS, [{ name: 'Kế hoạch', data: planM, color: '#94a3b8' }, { name: 'Thực thu', data: payM, color: '#2573bb' }])) : card(`Số đợt đến hạn và số lần thanh toán theo tháng (${y})`, 'chart', chartBars(MONTHS, [{ name: 'Đợt đến hạn', data: planC, color: '#94a3b8' }, { name: 'Lần thanh toán', data: payC, color: '#2573bb' }], { fmt: fmtInt }))}
+      ${MV() ? card(`Lũy kế thực thu (${y})`, 'chart', chartLine(MONTHS, [{ name: 'Lũy kế', data: cum, color: '#16a34a' }])) : card(`Lũy kế số lần thanh toán (${y})`, 'chart', chartLine(MONTHS, [{ name: 'Lũy kế', data: cumC, color: '#16a34a' }], { fmt: fmtInt }))}
       ${card('Tình trạng các đợt thanh toán', 'refresh', chartDonut(pState.map((s, i) => [s, plans.filter((p) => p._state === s).length, pColors[i]]), { sub: 'đợt' }))}
-      ${card('Phương thức thanh toán', 'wallet', hbars(Object.entries(groupBy(pays, (p) => p.method || 'Khác')).map(([k, g]) => [k, sum(g, 'amount')]).sort((a, b) => b[1] - a[1])))}
-      ${card('Kế hoạch vs thực tế theo hợp đồng', 'file', stackRows(Object.values(groupBy(plans, (p) => p._c.id)).map((g) => [g[0]._c.code || g[0]._c.contract_no, [sum(g, '_paid'), sum(g, '_remain')]]).sort((a, b) => sum(b[1]) - sum(a[1])).slice(0, 7), [['Đã trả', '#16a34a'], ['Còn lại', '#f28c18']]))}
-      ${card('Tỷ lệ hoàn thành', 'percent', chartDonut([['Đã thanh toán', sum(plans, '_paid'), '#16a34a'], ['Còn lại', sum(plans, '_remain'), '#e2e8f0']], { center: Math.round(ratio) + '%', sub: 'hoàn thành', fmt: fmtShort }))}
+      ${card('Phương thức thanh toán', 'wallet', hbars(Object.entries(groupBy(pays, (p) => p.method || 'Khác')).map(([k, g]) => [k, MV() ? sum(g, 'amount') : g.length]).sort((a, b) => b[1] - a[1]), MV() ? {} : { fmt: fmtNum }))}
+      ${MV() ? card('Kế hoạch vs thực tế theo hợp đồng', 'file', stackRows(Object.values(groupBy(plans, (p) => p._c.id)).map((g) => [g[0]._c.code || g[0]._c.contract_no, [sum(g, '_paid'), sum(g, '_remain')]]).sort((a, b) => sum(b[1]) - sum(a[1])).slice(0, 7), [['Đã trả', '#16a34a'], ['Còn lại', '#f28c18']])) : card('Số đợt theo hợp đồng', 'file', stackRows(Object.values(groupBy(plans, (p) => p._c.id)).map((g) => [g[0]._c.code || g[0]._c.contract_no, [g.filter((p) => p._state === 'Đã thanh toán').length, g.filter((p) => p._state !== 'Đã thanh toán').length]]).sort((a, b) => sum(b[1]) - sum(a[1])).slice(0, 7), [['Đã trả đủ', '#16a34a'], ['Chưa xong', '#f28c18']]))}
+      ${MV() ? card('Tỷ lệ hoàn thành', 'percent', chartDonut([['Đã thanh toán', sum(plans, '_paid'), '#16a34a'], ['Còn lại', sum(plans, '_remain'), '#e2e8f0']], { center: Math.round(ratio) + '%', sub: 'hoàn thành', fmt: fmtShort })) : card('Tỷ lệ đợt đã thanh toán đủ', 'percent', chartDonut([['Đã trả đủ', cnt(plans, 'Đã thanh toán'), '#16a34a'], ['Chưa xong', plans.length - cnt(plans, 'Đã thanh toán'), '#e2e8f0']], { center: (plans.length ? Math.round((100 * cnt(plans, 'Đã thanh toán')) / plans.length) : 0) + '%', sub: 'số đợt' }))}
     </div><div id="tbl"></div>`);
   const t = mountTable($('#tbl'), planTableCfg('rpt-pay', 'Danh sách đợt thanh toán', plans));
   $('#xls').onclick = t.exportExcel; $('#pdf').onclick = t.print;
@@ -136,7 +151,7 @@ PAGES['bao-cao-thanh-toan'] = () => {
 function planTableCfg(id, title, rows) {
   return { id, title, rows, sort: { k: 'due_date', dir: 'asc' }, onRowClick: (p) => (location.hash = `#/ho-so/${p._c.id}/thanh-toan`), cols: [
     { k: 'code', label: 'Mã KH', cls: 'code' }, cCol, cTitleCol, { k: 'phase', label: 'Đợt thanh toán' }, { k: 'due_date', label: 'Ngày dự kiến', html: (p) => fmtDate(p.due_date), x: (p) => fmtDate(p.due_date) },
-    { k: 'amount', label: 'Phải thanh toán', num: true }, { k: '_paid', label: 'Đã thanh toán', num: true }, { k: '_remain', label: 'Còn lại', num: true },
+    ...(MV() || !String(id).startsWith('rpt') ? [{ k: 'amount', label: 'Phải thanh toán', num: true }, { k: '_paid', label: 'Đã thanh toán', num: true }, { k: '_remain', label: 'Còn lại', num: true }] : []),
     { k: '_state', label: 'Tình trạng', html: (p) => chip(p._state) + (p._late ? ` <small class="bad">${p._late} ngày</small>` : '') }],
     filters: [contractFilter, { k: '_state', label: 'Tình trạng', opts: ['Đã thanh toán', 'Thanh toán một phần', 'Chưa đến hạn', 'Sắp đến hạn', 'Quá hạn'] }], date: { label: 'Ngày dự kiến', v: (p) => p.due_date } };
 }
@@ -144,7 +159,7 @@ function planTableCfg(id, title, rows) {
 PAGES['thong-bao'] = () => {
   const list = notifications(); const types = Object.entries(groupBy(list, (n) => n.type));
   const sel = G.noteType || '';
-  setMain(head('Thông báo', 'Các việc cần xử lý được hệ thống tự phát hiện từ dữ liệu hợp đồng, thanh toán và tiến độ') + `
+  setMain(head('Thông báo', 'Các việc cần xử lý được hệ thống tự phát hiện từ dữ liệu hợp đồng, thanh toán và tiến độ', moneyBtn()) + `
     <div class="kpis k6">${kpi('bell', 'Tổng thông báo', fmtNum(list.length), '', 'teal')}${['Quá hạn thanh toán', 'Sắp đến hạn thanh toán', 'Hợp đồng sắp hết hạn', 'Hợp đồng hết hạn', 'Mốc tiến độ trễ'].map((t, i) => kpi(['alert', 'clock', 'calendar', 'alert', 'list'][i], t, fmtNum(list.filter((n) => n.type === t).length), '', ['red', 'orange', 'amber', 'red', 'violet'][i])).join('')}</div>
     <div class="g-main">
       <section class="card"><div class="card-h"><h3>${ic('list')}Danh sách thông báo</h3><div class="pills sm"><a data-t="" class="${!sel ? 'on' : ''}">Tất cả (${list.length})</a>${types.map(([t, g]) => `<a data-t="${esc(t)}" class="${sel === t ? 'on' : ''}">${esc(t)} (${g.length})</a>`).join('')}</div></div>

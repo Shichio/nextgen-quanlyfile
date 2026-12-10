@@ -389,3 +389,16 @@ table { width: 100%; border-collapse: collapse; }
 .gl.today { width: 2px; height: 14px; background: var(--acc); border-radius: 0; }
 @media (max-width: 900px) { .kpis.k5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gt-row { grid-template-columns: 130px 1fr; } }
 @media print { .xl-grid td input, .xl-grid td select { -webkit-appearance: none; appearance: none; } }
+
+/* ---- Nhập Excel ---- */
+.modal.imp { max-width: 1180px; }
+.imp-body { display: flex; flex-direction: column; gap: 12px; }
+.imp-steps { background: var(--pri-soft); color: var(--pri-2); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+.imp-pick { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: stretch; }
+.imp-pick .drop { margin: 0; }
+.imp-sum { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; margin-bottom: 6px; }
+.imp-tbl { max-height: 46vh; overflow: auto; }
+.imp-tbl td, .imp-tbl th { white-space: nowrap; }
+.imp-tbl td.imp-note { white-space: normal; min-width: 220px; max-width: 320px; }
+.imp-tbl tr.imp-err td { background: #fff5f5; }
+@media (max-width: 700px) { .imp-pick { grid-template-columns: 1fr; } }

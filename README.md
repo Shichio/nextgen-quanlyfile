@@ -13,6 +13,7 @@ Giao diện chia theo menu bên trái, giống cách tổ chức của các ph�
 - **Danh mục:** Danh mục dùng chung (loại hợp đồng, bộ phận, loại tài liệu, phương thức thanh toán...) và Đối tác.
 - **Hệ thống:** Người dùng (quản trị duyệt, khóa, đổi quyền, tạo tài khoản), Nhật ký hoạt động, Thùng rác (xóa mềm, khôi phục được), Cấu hình (tên công ty, số ngày cảnh báo, sao lưu).
 - **Nhập liệu 2 bước:** thêm nhiều bản ghi cùng lúc (Bước 1 nhập, Bước 2 xem lại rồi lưu), mỗi bản ghi đính kèm file riêng. Mã tự sinh dạng `HD2026-0001`.
+- **Nhập từ Excel (.xlsx):** danh sách hợp đồng và bảng tiến độ. Có file mẫu để tải về, bước xem trước báo lỗi từng dòng trước khi lưu, nhận cả file xuất từ nút Xuất Excel (hạng mục tiến độ trùng tên thì cập nhật, số hợp đồng đã có thì bỏ qua, đối tác chưa có thì tự tạo).
 - **Mọi bảng dữ liệu** đều có tìm kiếm (không phân biệt dấu), lọc, lọc theo khoảng ngày, sắp xếp, phân trang, chọn nhiều dòng để xóa, **xuất Excel** và **in/xuất PDF**.
 - **Tài khoản riêng:** tự đăng ký, quản trị viên duyệt. Người đăng ký đầu tiên là Quản trị viên. 3 quyền: Quản trị, Thành viên, Chỉ xem.
 - **Nâng cấp từ bản 1:** dữ liệu cũ được chuyển sang tự động khi chạy bản mới (khách hàng thành Đối tác, trạng thái cũ được quy đổi).

@@ -2,7 +2,7 @@
 const fs = require('fs'); const p = require('path');
 const r = (f) => fs.readFileSync(p.join(__dirname, '..', f), 'utf8');
 const b64 = (f) => 'data:image/png;base64,' + fs.readFileSync(p.join(__dirname, '..', f)).toString('base64');
-const js = `<script>window.NG_LOGO=${JSON.stringify(b64('public/logo.png'))}</script>\n` + ['public/schema.js', 'demo/seed.js', 'demo/mock.js', 'public/js/core.js', 'public/js/pages.js', 'public/js/main.js'].map((f) => `<script>${r(f)}</script>`).join('\n');
+const js = `<script>window.NG_LOGO=${JSON.stringify(b64('public/logo.png'))}</script>\n` + ['public/schema.js', 'demo/seed.js', 'demo/mock.js', 'public/js/core.js', 'public/js/pages.js', 'public/js/import.js', 'public/js/main.js'].map((f) => `<script>${r(f)}</script>`).join('\n');
 const html = `<!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/png" href="${b64('public/favicon.png')}">

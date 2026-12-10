@@ -181,7 +181,8 @@ PAGES['hop-dong'] = (arg) => {
     filters: [{ k: 'type', label: 'Loại hợp đồng', optsFn: () => catVals('Loại hợp đồng') }, { k: 'partner_id', label: 'Đối tác', optsFn: () => D.partners.map((p) => [p.id, p.name]), match: (c, v) => Number(c.partner_id) === Number(v) },
       { k: 'owner_id', label: 'Người phụ trách', optsFn: () => D.users.filter((u) => u.status === 'active').map((u) => [u.id, u.full_name]), match: (c, v) => Number(c.owner_id) === Number(v) },
       { k: '_state', label: 'Trạng thái', opts: [...CONTRACT_STATUSES, 'Sắp hết hạn', 'Đã hết hạn'] }, { k: 'department', label: 'Bộ phận', optsFn: () => catVals('Bộ phận') }],
-    date: { label: 'Ngày ký', v: (c) => c.sign_date } });
+    date: { label: 'Ngày ký', v: (c) => c.sign_date },
+    extraBtns: can.edit() ? btn('imp', 'upload', 'Nhập Excel', 'soft') : '', after: () => { if ($('#imp')) $('#imp').onclick = importContracts; } });
   if (arg === 'them' && can.edit()) { history.replaceState(null, '', '#/hop-dong'); G.lastHash = '#/hop-dong'; $('#add').click(); }
 };
 
@@ -516,7 +517,7 @@ function progressTab(c, ed) {
   </table></div>
   <p class="muted small xl-tip">${ed ? 'Bấm vào ô để sửa trực tiếp như Excel, dùng phím Tab để sang ô kế tiếp. Dữ liệu tự lưu khi rời khỏi ô. Gõ tên vào dòng cuối để thêm hạng mục mới. Nhập 100% hoặc ngày hoàn thành thực tế thì hạng mục được tính là đã xong.' : 'Bạn đang ở quyền chỉ xem.'} Tiến độ chung là trung bình % của các hạng mục (có tính tỷ trọng nếu đã nhập).</p>`;
   return `<div id="pgHead">${pgHead(c)}</div>`
-    + card('Bảng tiến độ thực hiện', 'sheet', grid, `${btn('pgxl', 'sheet', 'Xuất Excel', 'xl')}${ed ? `<button class="btn sm" id="pgform">${ic('plus')}Thêm bằng biểu mẫu</button>` : ''}`)
+    + card('Bảng tiến độ thực hiện', 'sheet', grid, `${ed ? btn('pgimp', 'upload', 'Nhập Excel', 'soft') : ''}${btn('pgxl', 'sheet', 'Xuất Excel', 'xl')}${ed ? `<button class="btn sm" id="pgform">${ic('plus')}Thêm bằng biểu mẫu</button>` : ''}`)
     + card('Biểu đồ tiến độ theo thời gian', 'calendar', `<div id="pgGantt">${pgGantt(c)}</div>`);
 }
 
@@ -528,6 +529,7 @@ function bindProgressTab(c, ed, reload) {
     exportXlsx(`Tien-do-${c.code || c.contract_no}`, `Bảng tiến độ – ${c.code || ''} – ${c.title}`, ['STT', 'Hạng mục / công việc', 'Người phụ trách', 'Bắt đầu (KH)', 'Hoàn thành (KH)', 'Hoàn thành thực tế', '% hoàn thành', 'Trạng thái', 'Ghi chú'], rows);
   };
   if (!ed) return;
+  $('#pgimp').onclick = () => importMilestones(c);
   if ($('#pgform')) $('#pgform').onclick = () => openRecordForm('milestones', { preset: { contract_id: id, owner_id: c.owner_id }, hide: ['contract_id', 'done'] });
   const refreshSide = () => {
     derive();

@@ -36,7 +36,16 @@ function derive() {
     c._paid = sum(pays[c.id] || [], 'amount'); c._remain = Math.max(0, c._value - c._paid);
     c._overdue = sum((plans[c.id] || []).filter((p) => p._state === 'Quá hạn'), '_remain');
     const m = ms[c.id] || []; c._ms = m;
-    c._progress = m.length ? (100 * m.filter((x) => Number(x.done)).length) / m.length : Number(c.progress) || 0;
+    for (const x of m) {
+      x._done = !!(Number(x.done) || x.done_at || Number(x.percent) >= 100);
+      x._pct = x._done ? 100 : Math.max(0, Math.min(99, Number(x.percent) || 0));
+      x._w = Number(x.weight) > 0 ? Number(x.weight) : 1;
+      x._late = !x._done && x.due_date && x.due_date < T ? daysBetween(x.due_date, T) : 0;
+      x._state = x._done ? (x.due_date && x.done_at && x.done_at > x.due_date ? 'Hoàn thành trễ' : 'Hoàn thành') : x._late ? 'Trễ hạn'
+        : x.due_date && daysBetween(T, x.due_date) <= 7 ? 'Sắp đến hạn' : x._pct > 0 || (x.start_date && x.start_date <= T) ? 'Đang làm' : 'Chưa bắt đầu';
+    }
+    const W = m.reduce((s, x) => s + x._w, 0);
+    c._progress = m.length ? m.reduce((s, x) => s + x._pct * x._w, 0) / W : Number(c.progress) || 0;
     c._days = c._end ? daysBetween(T, c._end) : null;
     c._state = ACTIVE.includes(c.status) && c._days !== null ? (c._days < 0 ? 'Đã hết hạn' : c._days <= exp ? 'Sắp hết hạn' : c.status) : c.status;
     c._files = (files[c.id] || []).length;
@@ -63,7 +72,7 @@ function notifications() {
     if (c._state === 'Sắp hết hạn') out.push({ type: 'Hợp đồng sắp hết hạn', tone: 'orange', title: c.code || c.contract_no, detail: c.title, when: `Còn ${c._days} ngày`, date: c._end, link: `#/ho-so/${c.id}` });
     if (ACTIVE.includes(c.status) && c.doc_status && c.doc_status !== 'Đầy đủ') out.push({ type: 'Hồ sơ chưa đầy đủ', tone: 'amber', title: c.code || c.contract_no, detail: `${c.title} – ${c.doc_status}`, when: '', date: c.updated_at, link: `#/ho-so/${c.id}/tai-lieu` });
   }
-  for (const m of D.milestones) if (!Number(m.done) && m.due_date && m.due_date < T && m._c && ACTIVE.includes(m._c.status)) out.push({ type: 'Mốc tiến độ trễ', tone: 'violet', title: `${m._c.code || m._c.contract_no} · ${m.title}`, detail: m._c.title, when: `Trễ ${daysBetween(m.due_date, T)} ngày`, date: m.due_date, link: `#/ho-so/${m._c.id}` });
+  for (const m of D.milestones) if (!m._done && m.due_date && m.due_date < T && m._c && ACTIVE.includes(m._c.status)) out.push({ type: 'Mốc tiến độ trễ', tone: 'violet', title: `${m._c.code || m._c.contract_no} · ${m.title}`, detail: m._c.title, when: `Trễ ${daysBetween(m.due_date, T)} ngày`, date: m.due_date, link: `#/ho-so/${m._c.id}` });
   for (const a of D.acceptances) if (a.status === 'Chờ nghiệm thu' && a.accept_date && a.accept_date <= T) out.push({ type: 'Chờ nghiệm thu', tone: 'blue', title: `${a._c.code || a._c.contract_no} · ${a.title}`, detail: a._c.title, when: `Từ ${fmtDate(a.accept_date)}`, date: a.accept_date, link: `#/ho-so/${a._c.id}/nghiem-thu` });
   if (can.admin()) { const n = D.users.filter((u) => u.status === 'pending').length; if (n) out.push({ type: 'Tài khoản chờ duyệt', tone: 'blue', title: `${n} tài khoản mới`, detail: 'Cần quản trị viên duyệt để đăng nhập', when: '', date: T, link: '#/nguoi-dung' }); }
   return out.sort((a, b) => String(a.date).localeCompare(String(b.date)));

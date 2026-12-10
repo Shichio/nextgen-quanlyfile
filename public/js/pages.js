@@ -208,7 +208,7 @@ async function contractProfile(id, tab) {
   const apps = D.appendices.filter((a) => a._c === c); const accs = D.acceptances.filter((a) => a._c === c); const invs = D.invoices.filter((a) => a._c === c);
   const files = D.files.filter((f) => f._c === c).sort((a, b) => String(b.uploaded_at).localeCompare(String(a.uploaded_at)));
   const ed = can.edit(); const cur = c.currency;
-  const TABS = [['tong-quan', 'Tổng quan'], ['thanh-toan', `Thanh toán (${plans.length})`], ['phu-luc', `Phụ lục (${apps.length})`], ['nghiem-thu', `Nghiệm thu (${accs.length})`], ['hoa-don', `Hóa đơn (${invs.length})`], ['tai-lieu', `Tài liệu (${files.length})`], ['lich-su', 'Lịch sử']];
+  const TABS = [['tong-quan', 'Tổng quan'], ['tien-do', `Tiến độ (${c._ms.length})`], ['thanh-toan', `Thanh toán (${plans.length})`], ['phu-luc', `Phụ lục (${apps.length})`], ['nghiem-thu', `Nghiệm thu (${accs.length})`], ['hoa-don', `Hóa đơn (${invs.length})`], ['tai-lieu', `Tài liệu (${files.length})`], ['lich-su', 'Lịch sử']];
   const F = (k) => RESOURCES.contracts.fields.find((f) => f.k === k);
   const mini = (rows, cols, res, preset, actions = true) => `<div class="table-wrap"><table class="dt"><thead><tr>${actions && ed ? '<th>Thao tác</th>' : ''}${cols.map((x) => `<th class="${x[2] ? 'num' : ''}">${x[0]}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${actions && ed ? `<td class="acts"><button class="ib t-amber" data-ed="${res}:${r.id}" title="Sửa">${ic('edit')}</button><button class="ib t-violet" data-at="${res}:${r.id}" title="Đính kèm">${ic('clip')}</button><button class="ib t-red" data-del="${res}:${r.id}" title="Xóa">${ic('trash')}</button></td>` : ''}${cols.map((x) => `<td class="${x[2] ? 'num' : ''}">${x[1](r)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="99" class="empty">Chưa có dữ liệu</td></tr>`}</tbody></table></div>`;
   let body = '';
@@ -219,10 +219,12 @@ async function contractProfile(id, tab) {
       ${card('Thông tin chung', 'file', `<dl class="kv">${info.map(([k, v], i) => `<dt>${k}</dt><dd>${i === 14 || i === 15 ? v || '—' : esc(v || '—')}</dd>`).join('')}</dl>`)}
       <div class="stack">
         ${card('Thông tin thanh toán', 'wallet', `<div class="pay-sum"><div><span>Giá trị</span><b>${fmtMoney(c._value, cur)}</b></div><div><span>Đã thanh toán</span><b class="good">${fmtMoney(c._paid, cur)}</b></div><div><span>Còn lại</span><b class="warn">${fmtMoney(c._remain, cur)}</b></div></div>${bar(c._value ? (100 * c._paid) / c._value : 0, 'big')}<p class="muted small">Tỷ lệ đã thanh toán${c._overdue ? ` · <b class="bad">quá hạn ${fmtMoney(c._overdue, cur)}</b>` : ''}</p>`, `<a class="btn sm" href="#/ho-so/${id}/thanh-toan">Xem chi tiết ${ic('chev')}</a>`)}
-        ${card(`Mốc tiến độ (${c._ms.filter((m) => Number(m.done)).length}/${c._ms.length})`, 'list', `<ul class="ms">${c._ms.sort((a, b) => String(a.due_date || '9').localeCompare(String(b.due_date || '9'))).map((m) => `<li class="${Number(m.done) ? 'done' : ''}"><input type="checkbox" data-ms="${m.id}" ${Number(m.done) ? 'checked' : ''} ${ed ? '' : 'disabled'}><div>${esc(m.title)}<small class="${!Number(m.done) && m.due_date && m.due_date < today() ? 'bad' : 'muted'}">${m.due_date ? 'Hạn ' + fmtDate(m.due_date) : ''}${Number(m.done) && m.done_at ? ' · xong ' + fmtDate(m.done_at) : ''}</small></div>${ed ? `<button class="ib" data-delms="${m.id}" title="Xóa mốc">${ic('x')}</button>` : ''}</li>`).join('') || '<li class="empty small">Chưa có mốc. Vd: Ký HĐ, Giao hàng đợt 1, Nghiệm thu, Thanh lý...</li>'}</ul>
-          ${ed ? `<form id="msf" class="ms-add"><input name="title" placeholder="Tên mốc mới" required><input name="due_date" type="date"><button class="btn primary sm">${ic('plus')}Thêm</button></form>` : ''}`)}
+        ${card(`Mốc tiến độ (${c._ms.filter((m) => m._done).length}/${c._ms.length})`, 'list', `<ul class="ms">${c._ms.sort((a, b) => String(a.due_date || '9').localeCompare(String(b.due_date || '9'))).map((m) => `<li class="${m._done ? 'done' : ''}"><input type="checkbox" data-ms="${m.id}" ${m._done ? 'checked' : ''} ${ed ? '' : 'disabled'}><div>${esc(m.title)}<small class="${m._late ? 'bad' : 'muted'}">${m.due_date ? 'Hạn ' + fmtDate(m.due_date) : ''}${m._done && m.done_at ? ' · xong ' + fmtDate(m.done_at) : !m._done && m._pct ? ' · ' + Math.round(m._pct) + '%' : ''}</small></div>${ed ? `<button class="ib" data-delms="${m.id}" title="Xóa mốc">${ic('x')}</button>` : ''}</li>`).join('') || '<li class="empty small">Chưa có mốc. Vd: Ký HĐ, Giao hàng đợt 1, Nghiệm thu, Thanh lý...</li>'}</ul>
+          ${ed ? `<form id="msf" class="ms-add"><input name="title" placeholder="Tên mốc mới" required><input name="due_date" type="date"><button class="btn primary sm">${ic('plus')}Thêm</button></form>` : ''}`, `<a class="btn sm" href="#/ho-so/${id}/tien-do">Bảng tiến độ ${ic('chev')}</a>`)}
         ${card('Tài liệu gần đây', 'folder', `<ul class="docs">${files.slice(0, 4).map((f) => `<li>${ic('file')}<div><a href="${fileUrl(f.id, true)}" target="_blank">${esc(f.original_name)}</a><small>${esc(f.category)} · ${fmtDT(f.uploaded_at)}</small></div></li>`).join('') || '<li class="empty small">Chưa có tài liệu</li>'}</ul>`, `<a class="btn sm" href="#/ho-so/${id}/tai-lieu">Xem tất cả ${ic('chev')}</a>`)}
       </div></div>`;
+  } else if (tab === 'tien-do') {
+    body = progressTab(c, ed);
   } else if (tab === 'thanh-toan') {
     body = card('Kế hoạch thanh toán', 'calendar', mini(plans, [['Mã', (p) => esc(p.code)], ['Đợt', (p) => esc(p.phase)], ['Nội dung', (p) => esc(p.content || '')], ['Ngày dự kiến', (p) => fmtDate(p.due_date)], ['Phải thanh toán', (p) => fmtMoney(p.amount, cur), 1], ['Đã thanh toán', (p) => fmtMoney(p._paid, cur), 1], ['Còn lại', (p) => fmtMoney(p._remain, cur), 1], ['Tình trạng', (p) => chip(p._state) + (p._late ? ` <small class="bad">${p._late} ngày</small>` : '')]], 'payment_plans'), ed ? `<button class="btn primary sm" data-add="payment_plans">${ic('plus')}Thêm đợt</button>` : '')
       + card('Lịch sử thanh toán', 'check2', mini(pays, [['Mã', (p) => esc(p.code)], ['Ngày thanh toán', (p) => fmtDate(p.pay_date)], ['Thuộc đợt', (p) => esc(p._plan ? p._plan.phase : '')], ['Số tiền', (p) => fmtMoney(p.amount, cur), 1], ['Phương thức', (p) => esc(p.method || '')], ['Chứng từ', (p) => esc(p.reference || '')], ['Ghi chú', (p) => esc(p.notes || '')]], 'payments'), ed ? `<button class="btn primary sm" data-add="payments">${ic('plus')}Ghi nhận thanh toán</button>` : '');
@@ -257,7 +259,8 @@ async function contractProfile(id, tab) {
   $$('[data-ed]').forEach((b) => (b.onclick = () => { const [res, rid] = b.dataset.ed.split(':'); openRecordForm(res, { record: D[res].find((x) => x.id === Number(rid)), hide: ['contract_id'] }); }));
   $$('[data-at]').forEach((b) => (b.onclick = () => { const [res, rid] = b.dataset.at.split(':'); openUpload({ contract_id: id, module: { payment_plans: 'Thanh toán', payments: 'Thanh toán', appendices: 'Phụ lục', acceptances: 'Nghiệm thu', invoices: 'Hóa đơn' }[res], ref_id: rid }); }));
   $$('[data-del]').forEach((b) => (b.onclick = async () => { const [res, rid] = b.dataset.del.split(':'); if (await askConfirm('Chuyển bản ghi này vào thùng rác?', { ok: 'Xóa', danger: true })) softDelete(res, [{ id: Number(rid) }]); }));
-  $$('[data-ms]').forEach((b) => (b.onchange = async () => { await api('PUT', `/api/r/milestones/${b.dataset.ms}`, { done: b.checked ? 1 : 0, done_at: b.checked ? today() : '' }); reload(); }));
+  $$('[data-ms]').forEach((b) => (b.onchange = async () => { await api('PUT', `/api/r/milestones/${b.dataset.ms}`, { done: b.checked ? 1 : 0, done_at: b.checked ? today() : '', percent: b.checked ? 100 : 0 }); reload(); }));
+  if (tab === 'tien-do') bindProgressTab(c, ed, reload);
   $$('[data-delms]').forEach((b) => (b.onclick = async () => { await api('DELETE', '/api/r/milestones', { ids: [Number(b.dataset.delms)] }); reload(); }));
   if ($('#msf')) $('#msf').onsubmit = async (e) => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); await api('POST', '/api/r/milestones', { ...d, contract_id: id, done: 0 }); reload(); };
   $$('[data-delf]').forEach((b) => (b.onclick = async () => { if (await askConfirm('Chuyển tài liệu này vào thùng rác?', { ok: 'Xóa', danger: true })) { await api('DELETE', '/api/files', { ids: [Number(b.dataset.delf)] }); reload(); } }));
@@ -278,7 +281,7 @@ function printContract(c, plans, pays, apps, accs, invs, files) {
     ${apps.length ? `<h2>Phụ lục</h2>${printTable(['Số PL', 'Tên phụ lục', 'Ngày ký', 'Tăng', 'Giảm', 'Trạng thái'], apps.map((a) => [a.appendix_no || a.code, a.title, fmtDate(a.sign_date), a.value_increase || 0, a.value_decrease || 0, a.status]))}` : ''}
     ${accs.length ? `<h2>Nghiệm thu</h2>${printTable(['Nội dung', 'Ngày', 'Giá trị', 'Kết quả', 'Trạng thái'], accs.map((a) => [a.title, fmtDate(a.accept_date), a.value || 0, a.result, a.status]))}` : ''}
     ${invs.length ? `<h2>Hóa đơn</h2>${printTable(['Số HĐơn', 'Ngày', 'Trước thuế', 'VAT', 'Tổng'], invs.map((a) => [a.invoice_no, fmtDate(a.invoice_date), a.amount || 0, (a.vat_rate || 0) + '%', a._total]))}` : ''}
-    <h2>Mốc tiến độ</h2>${printTable(['Mốc', 'Hạn', 'Hoàn thành'], c._ms.map((m) => [m.title, fmtDate(m.due_date), Number(m.done) ? 'Đã xong ' + fmtDate(m.done_at) : 'Chưa']))}
+    <h2>Mốc tiến độ</h2>${printTable(['Hạng mục', 'Bắt đầu (KH)', 'Hoàn thành (KH)', 'Thực tế', '%', 'Trạng thái'], c._ms.map((m) => [m.title, fmtDate(m.start_date), fmtDate(m.due_date), fmtDate(m.done_at), Math.round(m._pct) + '%', m._state]))}
     <h2>Danh mục tài liệu</h2>${printTable(['Tên file', 'Loại', 'Ngày tải'], files.map((f) => [f.original_name, f.category, fmtDT(f.uploaded_at)]))}`);
 }
 
@@ -446,3 +449,133 @@ PAGES['tai-khoan'] = () => {
     ${card('Đổi mật khẩu', 'key', `<form id="pwf"><div class="field"><label>Mật khẩu hiện tại</label><input name="old_password" type="password" required></div><div class="field"><label>Mật khẩu mới (tối thiểu 8 ký tự)</label><input name="new_password" type="password" required minlength="8"></div><button class="btn primary">Đổi mật khẩu</button></form>`)}</div>`);
   $('#pwf').onsubmit = async (e) => { e.preventDefault(); try { await api('PUT', '/api/auth/password', Object.fromEntries(new FormData(e.target))); e.target.reset(); toast('Đã đổi mật khẩu'); } catch (err) { toast(err.message, true); } };
 };
+
+// ---------- Tab Tiến độ: bảng dạng Excel (sửa trực tiếp trong ô) + biểu đồ thời gian ----------
+const PG_COLS = [
+  { k: 'title', label: 'Hạng mục / công việc', type: 'text', w: 210 },
+  { k: 'owner_id', label: 'Người phụ trách', type: 'user', w: 130 },
+  { k: 'start_date', label: 'Bắt đầu (KH)', type: 'date', w: 120 },
+  { k: 'due_date', label: 'Hoàn thành (KH)', type: 'date', w: 120 },
+  { k: 'done_at', label: 'Hoàn thành thực tế', type: 'date', w: 120 },
+  { k: 'percent', label: '% hoàn thành', type: 'pct', w: 125 },
+  { k: '_state', label: 'Trạng thái', type: 'state', w: 135 },
+  { k: 'notes', label: 'Ghi chú', type: 'text', w: 0 },
+];
+const pgSort = (ms) => [...ms].sort((a, b) => String(a.start_date || a.due_date || '9').localeCompare(String(b.start_date || b.due_date || '9')) || String(a.due_date || '9').localeCompare(String(b.due_date || '9')) || a.id - b.id);
+const pgColName = (i) => String.fromCharCode(65 + i);
+
+function pgCell(col, m, ed) {
+  const dis = ed ? '' : 'disabled';
+  const id = m ? m.id : 'new';
+  const v = m ? m[col.k] : '';
+  if (col.type === 'state') return m ? `${chip(m._state)}${m._late ? ` <small class="bad">${m._late} ngày</small>` : ''}` : '';
+  if (col.type === 'user') return `<select data-cell="${id}:${col.k}" ${dis}><option value=""></option>${D.users.filter((u) => u.status === 'active' || Number(v) === u.id).map((u) => `<option value="${u.id}" ${Number(v) === u.id ? 'selected' : ''}>${esc(u.full_name)}</option>`).join('')}</select>`;
+  if (col.type === 'date') return `<input type="date" data-cell="${id}:${col.k}" value="${esc(v || '')}" ${dis}>`;
+  if (col.type === 'pct') return `<div class="xl-pctw"><input type="number" min="0" max="100" step="5" data-cell="${id}:percent" value="${m ? Math.round(m._pct) : ''}" ${dis}><span>%</span>${m ? `<div class="bar"><i style="width:${m._pct}%"></i></div>` : ''}</div>`;
+  return `<input type="text" data-cell="${id}:${col.k}" value="${esc(v || '')}" ${dis} ${!m ? `placeholder="${col.k === 'title' ? '+ Gõ tên hạng mục mới…' : ''}"` : ''}>`;
+}
+
+function pgHead(c) {
+  const ms = c._ms; const n = (st) => ms.filter((m) => m._state === st).length;
+  const late = n('Trễ hạn');
+  return `<div class="kpis k5">${kpi('refresh', 'Tiến độ chung', Math.round(c._progress) + '%', bar(c._progress), 'violet')}${kpi('list', 'Tổng hạng mục', fmtNum(ms.length), '', 'teal')}${kpi('check2', 'Đã hoàn thành', fmtNum(ms.filter((m) => m._done).length), n('Hoàn thành trễ') ? `${n('Hoàn thành trễ')} hoàn thành trễ` : '', 'green')}${kpi('clock', 'Đang làm / sắp đến hạn', fmtNum(n('Đang làm') + n('Sắp đến hạn')), `${n('Chưa bắt đầu')} chưa bắt đầu`, 'blue')}${kpi('alert', 'Trễ hạn', fmtNum(late), late ? 'cần xử lý' : 'không có', 'red')}</div>`;
+}
+
+function pgGantt(c) {
+  const T = today(); const ms = pgSort(c._ms);
+  const dates = [c.start_date, c._end, T, ...ms.flatMap((m) => [m.start_date, m.due_date, m.done_at])].filter(Boolean).sort();
+  if (!ms.some((m) => m.due_date || m.start_date)) return '<p class="muted">Nhập ngày bắt đầu và ngày hoàn thành kế hoạch cho các hạng mục để xem biểu đồ.</p>';
+  const d0 = new Date(dates[0].slice(0, 7) + '-01T00:00:00'); const dl = new Date(dates[dates.length - 1] + 'T00:00:00');
+  const d1 = new Date(dl.getFullYear(), dl.getMonth() + 1, 1); const span = d1 - d0 || 1;
+  const x = (d) => Math.max(0, Math.min(100, (100 * (new Date(d + 'T00:00:00') - d0)) / span));
+  const months = []; for (let d = new Date(d0); d < d1; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) months.push(d);
+  const step = Math.ceil(months.length / 12);
+  const ticks = months.map((d, i) => { const l = (100 * (d - d0)) / span; return `<i class="gt-tick" style="left:${l}%"></i>${i % step ? '' : `<span class="gt-lab" style="left:${l}%">${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(2)}</span>`}`; }).join('');
+  const rows = ms.map((m) => {
+    const s = m.start_date || m.due_date; const e = m.due_date || m.start_date;
+    const name = `<div class="gt-name" title="${esc(m.title)}">${esc(m.title)}<small>${fmtDate(s)} → ${fmtDate(e)}</small></div>`;
+    if (!s) return `<div class="gt-row">${name}<div class="gt-track"></div></div>`;
+    const a = x(s < e ? s : e), b = x(s < e ? e : s); const w = Math.max(b - a, 1);
+    const tone = m._state === 'Trễ hạn' ? 'late' : m._done ? 'done' : 'run';
+    return `<div class="gt-row">${name}<div class="gt-track"><div class="gt-bar ${tone}" style="left:${a}%;width:${w}%" title="${esc(m.title)}: ${Math.round(m._pct)}%"><i style="width:${m._pct}%"></i></div><span class="gt-pct" style="left:calc(${a + w}% + 6px)">${Math.round(m._pct)}%</span>${m.done_at ? `<b class="gt-done" style="left:${x(m.done_at)}%" title="Hoàn thành thực tế ${fmtDate(m.done_at)}"></b>` : ''}</div></div>`;
+  }).join('');
+  return `<div class="gantt"><div class="gt-row gt-head"><div class="gt-name"></div><div class="gt-track">${ticks}<em class="gt-today" style="left:${x(T)}%"><span>Hôm nay</span></em></div></div>${rows.replace(/<div class="gt-track">/g, `<div class="gt-track"><em class="gt-today" style="left:${x(T)}%"></em>`)}</div>
+    <div class="gt-legend"><span><i class="gl run"></i>Kế hoạch (phần đậm = đã làm)</span><span><i class="gl done"></i>Hoàn thành</span><span><i class="gl late"></i>Trễ hạn</span><span><i class="gl dot"></i>Ngày hoàn thành thực tế</span><span><i class="gl today"></i>Hôm nay</span></div>`;
+}
+
+function progressTab(c, ed) {
+  const ms = pgSort(c._ms);
+  const grid = `<div class="xl-wrap"><table class="xl-grid">
+    <colgroup><col style="width:36px">${PG_COLS.map((x) => (x.w ? `<col style="width:${x.w}px">` : '<col>')).join('')}${ed ? '<col style="width:38px">' : ''}</colgroup>
+    <thead><tr class="xl-letters"><th></th>${PG_COLS.map((_, i) => `<th>${pgColName(i)}</th>`).join('')}${ed ? '<th></th>' : ''}</tr>
+    <tr class="xl-labels"><th>1</th>${PG_COLS.map((x) => `<th>${x.label}</th>`).join('')}${ed ? '<th></th>' : ''}</tr></thead>
+    <tbody>${ms.map((m, i) => `<tr data-row="${m.id}" class="${m._late ? 'is-late' : m._done ? 'is-done' : ''}"><th>${i + 2}</th>${PG_COLS.map((x) => `<td class="xl-${x.type}" data-col="${x.k}">${pgCell(x, m, ed)}</td>`).join('')}${ed ? `<td class="xl-act"><button class="ib t-red" data-xdel="${m.id}" title="Xóa hạng mục">${ic('trash')}</button></td>` : ''}</tr>`).join('')}
+    ${ed ? `<tr class="xl-new"><th>${ms.length + 2}</th>${PG_COLS.map((x) => `<td class="xl-${x.type}">${pgCell(x, null, ed)}</td>`).join('')}<td></td></tr>` : ''}
+    ${!ms.length && !ed ? '<tr><td colspan="99" class="empty">Chưa có hạng mục tiến độ</td></tr>' : ''}</tbody>
+    <tfoot><tr><th></th><td><b>Tiến độ chung</b></td><td></td><td></td><td></td><td></td><td class="xl-pct" id="pgTotal">${bar(c._progress)}</td><td></td><td></td>${ed ? '<td></td>' : ''}</tr></tfoot>
+  </table></div>
+  <p class="muted small xl-tip">${ed ? 'Bấm vào ô để sửa trực tiếp như Excel, dùng phím Tab để sang ô kế tiếp. Dữ liệu tự lưu khi rời khỏi ô. Gõ tên vào dòng cuối để thêm hạng mục mới. Nhập 100% hoặc ngày hoàn thành thực tế thì hạng mục được tính là đã xong.' : 'Bạn đang ở quyền chỉ xem.'} Tiến độ chung là trung bình % của các hạng mục (có tính tỷ trọng nếu đã nhập).</p>`;
+  return `<div id="pgHead">${pgHead(c)}</div>`
+    + card('Bảng tiến độ thực hiện', 'sheet', grid, `${btn('pgxl', 'sheet', 'Xuất Excel', 'xl')}${ed ? `<button class="btn sm" id="pgform">${ic('plus')}Thêm bằng biểu mẫu</button>` : ''}`)
+    + card('Biểu đồ tiến độ theo thời gian', 'calendar', `<div id="pgGantt">${pgGantt(c)}</div>`);
+}
+
+function bindProgressTab(c, ed, reload) {
+  const id = c.id;
+  $('#pgxl').onclick = () => {
+    const rows = pgSort(c._ms).map((m, i) => [i + 1, m.title, (M.user[Number(m.owner_id)] || {}).full_name || '', fmtDate(m.start_date), fmtDate(m.due_date), fmtDate(m.done_at), Math.round(m._pct), m._state, m.notes || '']);
+    rows.push(['', 'Tiến độ chung', '', '', '', '', Math.round(c._progress), '', '']);
+    exportXlsx(`Tien-do-${c.code || c.contract_no}`, `Bảng tiến độ – ${c.code || ''} – ${c.title}`, ['STT', 'Hạng mục / công việc', 'Người phụ trách', 'Bắt đầu (KH)', 'Hoàn thành (KH)', 'Hoàn thành thực tế', '% hoàn thành', 'Trạng thái', 'Ghi chú'], rows);
+  };
+  if (!ed) return;
+  if ($('#pgform')) $('#pgform').onclick = () => openRecordForm('milestones', { preset: { contract_id: id, owner_id: c.owner_id }, hide: ['contract_id', 'done'] });
+  const refreshSide = () => {
+    derive();
+    $('#pgHead').innerHTML = pgHead(c); $('#pgGantt').innerHTML = pgGantt(c); $('#pgTotal').innerHTML = bar(c._progress);
+    for (const m of c._ms) {
+      const tr = $(`tr[data-row="${m.id}"]`); if (!tr) continue;
+      tr.className = m._late ? 'is-late' : m._done ? 'is-done' : '';
+      tr.querySelector('[data-col="_state"]').innerHTML = pgCell(PG_COLS[6], m, ed);
+      const b = tr.querySelector('.xl-pctw .bar i'); if (b) b.style.width = m._pct + '%';
+      const p = tr.querySelector('[data-cell$=":percent"]'); if (p && document.activeElement !== p) p.value = Math.round(m._pct);
+    }
+  };
+  $$('[data-cell]').forEach((el) => {
+    el.onkeydown = (e) => { if (e.key === 'Enter' && el.tagName === 'INPUT') { e.preventDefault(); el.blur(); } };
+    el.onchange = async () => {
+      const [rid, k] = el.dataset.cell.split(':'); let v = el.value;
+      if (rid === 'new') {
+        if (k !== 'title' || !v.trim()) return;
+        const rec = { contract_id: id, done: 0 };
+        $$('[data-cell^="new:"]').forEach((x) => { const kk = x.dataset.cell.split(':')[1]; if (x.value !== '') rec[kk] = x.value; });
+        if (rec.percent !== undefined) { const p = Math.max(0, Math.min(100, Number(rec.percent) || 0)); rec.percent = p; if (p >= 100) { rec.done = 1; rec.done_at = rec.done_at || today(); } }
+        if (rec.done_at) { rec.done = 1; rec.percent = 100; }
+        try { await api('POST', '/api/r/milestones', [rec]); } catch (e) { toast(e.message, true); return; }
+        await loadData(); route(); setTimeout(() => { const n = $('[data-cell="new:title"]'); if (n) n.focus(); }, 60);
+        return;
+      }
+      const m = D.milestones.find((x) => x.id === Number(rid)); if (!m) return;
+      const patch = {};
+      if (k === 'percent') {
+        const p = Math.max(0, Math.min(100, Number(v) || 0)); el.value = p;
+        Object.assign(patch, { percent: p, done: p >= 100 ? 1 : 0, done_at: p >= 100 ? (m.done_at || today()) : '' });
+      } else if (k === 'done_at') {
+        Object.assign(patch, v ? { done_at: v, done: 1, percent: 100 } : { done_at: '', done: 0, percent: Number(m.percent) >= 100 ? 0 : Number(m.percent) || 0 });
+      } else if (k === 'title' && !v.trim()) { el.value = m.title; toast('Tên hạng mục không được để trống', true); return; }
+      else patch[k] = v;
+      el.closest('td').classList.add('saving');
+      try { await api('PUT', `/api/r/milestones/${m.id}`, patch); } catch (e) { toast(e.message, true); el.closest('td').classList.remove('saving'); return; }
+      Object.assign(m, patch);
+      const tr = el.closest('tr');
+      if (patch.done_at !== undefined && k !== 'done_at') { const d = tr.querySelector('[data-cell$=":done_at"]'); if (d) d.value = patch.done_at; }
+      if (patch.percent !== undefined && k !== 'percent') { const p = tr.querySelector('[data-cell$=":percent"]'); if (p) p.value = patch.percent; }
+      el.closest('td').classList.remove('saving'); el.closest('td').classList.add('saved'); setTimeout(() => el.closest('td') && el.closest('td').classList.remove('saved'), 900);
+      refreshSide();
+    };
+  });
+  $$('[data-xdel]').forEach((b) => (b.onclick = async () => {
+    const m = D.milestones.find((x) => x.id === Number(b.dataset.xdel));
+    if (!(await askConfirm(`Xóa hạng mục "${m ? m.title : ''}"?`, { ok: 'Xóa', danger: true }))) return;
+    await api('DELETE', '/api/r/milestones', { ids: [Number(b.dataset.xdel)] }); reload();
+  }));
+}

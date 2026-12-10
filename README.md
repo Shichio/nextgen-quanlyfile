@@ -7,7 +7,7 @@ Website chạy trong mạng nội bộ công ty, dành cho khoảng 10 người 
 Giao diện chia theo menu bên trái, giống cách tổ chức của các phần mềm quản lý hợp đồng chuyên nghiệp:
 
 - **Tổng quan:** Dashboard (số liệu chính, biểu đồ giá trị theo tháng, cơ cấu trạng thái, top đối tác, hợp đồng gần đây), Báo cáo tổng hợp, Báo cáo công nợ, Báo cáo thanh toán, Thông báo (hợp đồng sắp/đã hết hạn, khoản sắp đến hạn và quá hạn), Hướng dẫn sử dụng.
-- **Hợp đồng:** Danh sách hợp đồng, Hồ sơ hợp đồng (mỗi hợp đồng có các tab Tổng quan, Thanh toán, Phụ lục, Nghiệm thu, Hóa đơn, Tài liệu, Lịch sử), Phụ lục, Nghiệm thu. Theo dõi tiến độ bằng các mốc; % tiến độ tự tính.
+- **Hợp đồng:** Danh sách hợp đồng, Hồ sơ hợp đồng (mỗi hợp đồng có các tab Tổng quan, Tiến độ, Thanh toán, Phụ lục, Nghiệm thu, Hóa đơn, Tài liệu, Lịch sử), Phụ lục, Nghiệm thu. Tab **Tiến độ** là bảng dạng Excel, sửa trực tiếp trong ô (hạng mục, người phụ trách, ngày kế hoạch, ngày thực tế, % hoàn thành, ghi chú), tự báo trễ hạn, có biểu đồ thời gian và xuất được ra Excel. % tiến độ hợp đồng tự tính.
 - **Thanh toán:** Kế hoạch thanh toán, Lịch sử thanh toán, Công nợ, Khoản quá hạn, Hóa đơn. Số đã thu, còn lại, số ngày quá hạn được tính tự động; giá trị hợp đồng tự cộng thêm các phụ lục đã ký.
 - **Tài liệu:** Tài liệu hợp đồng và Chứng từ thanh toán, tải nhiều file một lúc, xem trực tiếp hoặc tải về.
 - **Danh mục:** Danh mục dùng chung (loại hợp đồng, bộ phận, loại tài liệu, phương thức thanh toán...) và Đối tác.

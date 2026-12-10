@@ -332,3 +332,60 @@ table { width: 100%; border-collapse: collapse; }
 .pay-sum b { font-size: 13.5px; word-break: break-word; }
 .bar > i { height: auto; align-self: stretch; }
 .dt td.code, .dt td:has(> .code) { white-space: nowrap; }
+
+/* ---- Bảng tiến độ dạng Excel ---- */
+.kpis.k5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.xl-wrap { overflow-x: auto; border: 1px solid #c9d2dc; border-radius: 8px; background: #fff; }
+.xl-grid { border-collapse: collapse; table-layout: fixed; width: 100%; min-width: 1040px; font-size: 13px; }
+.xl-grid th, .xl-grid td { border: 1px solid #d9e0e7; padding: 0; height: 34px; vertical-align: middle; }
+.xl-grid thead th { background: #f1f4f7; color: #475569; font-weight: 600; text-align: center; }
+.xl-grid .xl-letters th { height: 22px; font-size: 11px; color: #8a9aa8; font-weight: 500; }
+.xl-grid .xl-labels th { padding: 6px 8px; text-align: left; white-space: normal; line-height: 1.25; background: #e8f1fa; color: var(--pri-2); }
+.xl-grid tbody th, .xl-grid tfoot th, .xl-grid .xl-labels th:first-child { background: #f1f4f7; color: #8a9aa8; font-size: 11px; font-weight: 500; text-align: center; }
+.xl-grid td.xl-num { text-align: center; color: var(--muted); }
+.xl-grid td input, .xl-grid td select { width: 100%; height: 33px; border: 0; background: transparent; padding: 0 8px; font: inherit; color: var(--ink); border-radius: 0; }
+.xl-grid td input:focus, .xl-grid td select:focus { outline: 2px solid #217346; outline-offset: -2px; background: #fff; }
+.xl-grid td input:disabled, .xl-grid td select:disabled { color: var(--ink); opacity: 1; -webkit-appearance: none; appearance: none; }
+.xl-grid td.xl-state { padding: 0 6px; white-space: nowrap; overflow: hidden; }
+.xl-grid td input[type=date] { padding: 0 4px 0 6px; }
+.xl-grid td.xl-act { text-align: center; }
+.xl-grid .xl-pctw { display: flex; align-items: center; gap: 4px; padding-right: 8px; }
+.xl-grid .xl-pctw input { width: 56px; flex: none; text-align: right; padding: 0 2px 0 6px; }
+.xl-grid .xl-pctw span { color: var(--muted); font-size: 12px; }
+.xl-grid .xl-pctw .bar { flex: 1; }
+.xl-grid td#pgTotal { padding: 0 8px; }
+.xl-grid tfoot td { background: #f7fafc; font-weight: 600; padding: 0 8px; }
+.xl-grid tr.is-done td { background: #f3fbf5; }
+.xl-grid tr.is-late td { background: #fff5f5; }
+.xl-grid tr.xl-new td { background: #fcfdfe; }
+.xl-grid tr.xl-new input::placeholder { color: #9fb0bf; font-style: italic; }
+.xl-grid td.saving { box-shadow: inset 0 0 0 2px #f2c94c; }
+.xl-grid td.saved { box-shadow: inset 0 0 0 2px #22c55e; transition: box-shadow .4s; }
+.xl-tip { margin: 8px 2px 0; }
+
+/* ---- Biểu đồ tiến độ (Gantt) ---- */
+.gantt { display: flex; flex-direction: column; gap: 2px; }
+.gt-row { display: grid; grid-template-columns: 230px 1fr; align-items: center; min-height: 34px; }
+.gt-name { font-size: 13px; padding-right: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gt-name small { display: block; color: var(--muted); font-size: 11px; }
+.gt-track { position: relative; height: 30px; background: repeating-linear-gradient(90deg, transparent 0, transparent calc(100% - 1px), transparent 100%); border-bottom: 1px dashed #e8eef3; }
+.gt-head .gt-track { height: 26px; border-bottom: 1px solid #d9e0e7; }
+.gt-tick { position: absolute; top: 0; bottom: 0; width: 1px; background: #e3e9ef; }
+.gt-lab { position: absolute; top: 4px; margin-left: 4px; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.gt-bar { position: absolute; top: 7px; height: 16px; border-radius: 5px; background: #cfe0f2; overflow: hidden; }
+.gt-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--pri); }
+.gt-bar.done { background: #bfe6cc; } .gt-bar.done i { background: #16a34a; }
+.gt-bar.late { background: #f8d0d0; } .gt-bar.late i { background: #dc2626; }
+.gt-pct { position: absolute; top: 7px; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.gt-done { position: absolute; top: 10px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #fff; border: 2px solid #16a34a; }
+.gt-today { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid var(--acc); z-index: 2; }
+.gt-today span { position: absolute; top: 4px; left: 4px; font-size: 11px; font-style: normal; color: var(--acc); font-weight: 600; white-space: nowrap; background: #fff; padding: 0 3px; }
+.gt-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; font-size: 12px; color: var(--muted); }
+.gt-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.gl { display: inline-block; width: 18px; height: 10px; border-radius: 3px; }
+.gl.run { background: linear-gradient(90deg, var(--pri) 50%, #cfe0f2 50%); }
+.gl.done { background: #16a34a; } .gl.late { background: #dc2626; }
+.gl.dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #16a34a; background: #fff; }
+.gl.today { width: 2px; height: 14px; background: var(--acc); border-radius: 0; }
+@media (max-width: 900px) { .kpis.k5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gt-row { grid-template-columns: 130px 1fr; } }
+@media print { .xl-grid td input, .xl-grid td select { -webkit-appearance: none; appearance: none; } }

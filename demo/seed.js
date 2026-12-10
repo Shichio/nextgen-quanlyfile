@@ -43,16 +43,18 @@
     ];
     const contracts = raw.map((r) => C(...r));
     let mid = 0; const milestones = [];
-    const MS = (cid, list) => list.forEach(([title, d, done]) => milestones.push({ id: ++mid, contract_id: cid, title, due_date: day(d), done: done ? 1 : 0, done_at: done ? day(d) : null, created_at: ts(-100) }));
-    MS(1, [['Ký hợp đồng', -150, 1], ['Giao hàng đợt 1', -60, 1], ['Giao hàng đợt 2', 5, 0], ['Nghiệm thu & thanh toán', 25, 0]]);
-    MS(2, [['Huy động nhân sự', -220, 1], ['Đánh giá giữa kỳ', -40, 1], ['Kết thúc hợp đồng', 140, 0]]);
-    MS(3, [['Khảo sát hiện trường', -285, 1], ['Thi công', -60, 1], ['Nghiệm thu', -14, 0]]);
-    MS(4, [['Tạm ứng 30%', -20, 1], ['Giao hàng', 60, 0], ['Nghiệm thu', 110, 0]]);
-    MS(7, [['Huy động thiết bị', -112, 1], ['Hoàn thành lắp đặt', 10, 0]]);
-    MS(8, [['Bảo trì quý 1', -150, 1], ['Bảo trì quý 2', -60, 1], ['Bảo trì quý 3', 30, 0], ['Bảo trì quý 4', 120, 0]]);
-    MS(11, [['Huy động', 0, 0], ['Làm sạch & bàn giao', 70, 0]]);
-    MS(13, [['Giao hàng đợt 1', -200, 1], ['Giao hàng đợt 2', -100, 1], ['Giao hàng đợt 3', -5, 0]]);
-    MS(14, [['Khóa 1', -60, 1], ['Khóa 2', -20, 1], ['Khóa 3', 30, 0]]);
+    // [hạng mục, bắt đầu, hạn hoàn thành, % hoàn thành, ngày xong thực tế (null = chưa), ghi chú]
+    const MS = (cid, owner, list) => list.forEach(([title, s, d, pct, doneAt, notes]) => milestones.push({ id: ++mid, contract_id: cid, title, owner_id: owner, start_date: day(s), due_date: day(d), percent: doneAt !== null && doneAt !== undefined ? 100 : pct, done: doneAt !== null && doneAt !== undefined ? 1 : 0, done_at: doneAt !== null && doneAt !== undefined ? day(doneAt) : null, notes: notes || '', created_at: ts(-100) }));
+    MS(1, 2, [['Ký hợp đồng', -150, -150, 100, -150], ['Đặt hàng nhà sản xuất', -148, -120, 100, -118, 'Trễ 2 ngày do chờ xác nhận bản vẽ'], ['Giao hàng đợt 1', -110, -60, 100, -61], ['Giao hàng đợt 2', -55, 5, 70, null, 'Hàng đang về cảng'], ['Nghiệm thu & thanh toán', 5, 25, 0, null]]);
+    MS(2, 3, [['Huy động nhân sự', -225, -220, 100, -220], ['Vận hành quý 1–2', -220, -40, 100, -40], ['Đánh giá giữa kỳ', -45, -40, 100, -38], ['Vận hành quý 3–4', -40, 140, 45, null], ['Kết thúc hợp đồng', 130, 140, 0, null]]);
+    MS(3, 3, [['Khảo sát hiện trường', -290, -285, 100, -285], ['Thi công làm sạch', -285, -120, 100, -110], ['Sơn phủ, kiểm tra NDT', -120, -30, 100, -28], ['Nghiệm thu', -30, -14, 60, null, 'Chờ chủ đầu tư ký biên bản']]);
+    MS(4, 2, [['Tạm ứng 30%', -35, -20, 100, -20], ['Sản xuất & kiểm tra tại xưởng', -30, 45, 35, null], ['Giao hàng', 45, 60, 0, null], ['Nghiệm thu', 60, 110, 0, null]]);
+    MS(7, 3, [['Huy động thiết bị', -115, -112, 100, -112], ['Lắp đặt kết cấu', -110, -5, 85, null, 'Chậm do thời tiết'], ['Hoàn thành lắp đặt', -5, 10, 0, null]]);
+    MS(8, 5, [['Bảo trì quý 1', -195, -150, 100, -150], ['Bảo trì quý 2', -150, -60, 100, -62], ['Bảo trì quý 3', -60, 30, 50, null], ['Bảo trì quý 4', 30, 120, 0, null]]);
+    MS(11, 4, [['Huy động', -5, 3, 40, null], ['Làm sạch két', 3, 55, 0, null], ['Bàn giao', 55, 70, 0, null]]);
+    MS(12, 1, [['Thương thảo, ký hợp đồng', -3, 10, 60, null], ['Lập kế hoạch bảo dưỡng chi tiết', 10, 40, 0, null], ['Bảo dưỡng máy nén số 1', 40, 120, 0, null], ['Bảo dưỡng máy nén số 2', 120, 200, 0, null], ['Chạy thử & nghiệm thu', 200, 230, 0, null]]);
+    MS(13, 2, [['Giao hàng đợt 1', -250, -200, 100, -201], ['Giao hàng đợt 2', -200, -100, 100, -98], ['Giao hàng đợt 3', -100, -5, 80, null, 'Thiếu 2 thùng sơn lót']]);
+    MS(14, 4, [['Khóa 1', -85, -60, 100, -60], ['Khóa 2', -45, -20, 100, -20], ['Khóa 3', 15, 30, 0, null]]);
     let pid = 0; const payment_plans = [];
     const PL = (cid, list) => list.forEach(([phase, amount, d]) => { pid++; payment_plans.push({ id: pid, code: `KH${yr}-${String(pid).padStart(4, '0')}`, contract_id: cid, phase, content: '', amount, due_date: day(d), created_at: ts(-100) }); });
     PL(1, [['Đợt 1 – Tạm ứng 30%', 1455000000, -140], ['Đợt 2 – Giao hàng đợt 1', 1940000000, -50], ['Đợt 3 – Nghiệm thu', 1455000000, 30]]);

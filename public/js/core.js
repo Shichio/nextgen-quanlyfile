@@ -103,6 +103,7 @@ const TONE = {
   'Chưa thanh toán': 'amber', 'Đạt': 'green', 'Đạt có điều kiện': 'amber', 'Không đạt': 'red',
   'Chờ nghiệm thu': 'amber', 'Đã nghiệm thu': 'green', 'Từ chối': 'red', 'Đang hợp tác': 'green', 'Ngừng hợp tác': 'gray',
   'Hoạt động': 'green', 'Chờ duyệt': 'amber', 'Đã khóa': 'red', 'Có': 'green', 'Không': 'gray',
+  'Hoàn thành': 'green', 'Hoàn thành trễ': 'teal', 'Trễ hạn': 'red', 'Đang làm': 'blue', 'Chưa bắt đầu': 'gray',
   'Đầy đủ': 'green', 'Thiếu bản gốc': 'red', 'Thiếu phụ lục': 'amber', 'Đang bổ sung': 'blue',
 };
 const chip = (s) => (s ? `<span class="chip t-${TONE[s] || 'gray'}">${esc(s)}</span>` : '');

@@ -1,6 +1,6 @@
 /* Bản demo: giả lập máy chủ ngay trong trình duyệt (lưu localStorage). Không dùng cho bản chạy thật. */
 (function () {
-  const KEY = 'ng_demo_v2';
+  const KEY = 'ng_demo_v3';
   const { RESOURCES, DEFAULT_CATALOGS, DEFAULT_SETTINGS } = window.NG_SCHEMA;
   const now = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 19).replace('T', ' '); };
   const blobs = {};
